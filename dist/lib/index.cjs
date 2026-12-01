@@ -2620,7 +2620,7 @@ var require_parseParams = __commonJS({
 var require_basename = __commonJS({
   "node_modules/.pnpm/@fastify+busboy@2.1.1/node_modules/@fastify/busboy/lib/utils/basename.js"(exports2, module2) {
     "use strict";
-    module2.exports = function basename3(path10) {
+    module2.exports = function basename(path10) {
       if (typeof path10 !== "string") {
         return "";
       }
@@ -2647,7 +2647,7 @@ var require_multipart = __commonJS({
     var Dicer = require_Dicer();
     var parseParams = require_parseParams();
     var decodeText = require_decodeText();
-    var basename3 = require_basename();
+    var basename = require_basename();
     var getLimit = require_getLimit();
     var RE_BOUNDARY = /^boundary$/i;
     var RE_FIELD = /^form-data$/i;
@@ -2764,7 +2764,7 @@ var require_multipart = __commonJS({
               } else if (RE_FILENAME.test(parsed[i][0])) {
                 filename = parsed[i][1];
                 if (!preservePath) {
-                  filename = basename3(filename);
+                  filename = basename(filename);
                 }
               }
             }
@@ -35847,7 +35847,7 @@ var require_dist_node2 = __commonJS({
         return template.replace(/\/$/, "");
       }
     }
-    function parse3(options) {
+    function parse2(options) {
       let method = options.method.toUpperCase();
       let url = (options.url || "/").replace(/:([a-z]\w+)/g, "{$1}");
       let headers = Object.assign({}, options.headers);
@@ -35911,7 +35911,7 @@ var require_dist_node2 = __commonJS({
       );
     }
     function endpointWithDefaults(defaults2, route, options) {
-      return parse3(merge(defaults2, route, options));
+      return parse2(merge(defaults2, route, options));
     }
     function withDefaults(oldDefaults, newDefaults) {
       const DEFAULTS2 = merge(oldDefaults, newDefaults);
@@ -35920,7 +35920,7 @@ var require_dist_node2 = __commonJS({
         DEFAULTS: DEFAULTS2,
         defaults: withDefaults.bind(null, DEFAULTS2),
         merge: merge.bind(null, DEFAULTS2),
-        parse: parse3
+        parse: parse2
       });
     }
     var endpoint = withDefaults(null, DEFAULTS);
@@ -36587,7 +36587,7 @@ var require_dist_node6 = __commonJS({
         return template.replace(/\/$/, "");
       }
     }
-    function parse3(options) {
+    function parse2(options) {
       let method = options.method.toUpperCase();
       let url = (options.url || "/").replace(/:([a-z]\w+)/g, "{$1}");
       let headers = Object.assign({}, options.headers);
@@ -36651,7 +36651,7 @@ var require_dist_node6 = __commonJS({
       );
     }
     function endpointWithDefaults(defaults2, route, options) {
-      return parse3(merge(defaults2, route, options));
+      return parse2(merge(defaults2, route, options));
     }
     function withDefaults(oldDefaults, newDefaults) {
       const DEFAULTS2 = merge(oldDefaults, newDefaults);
@@ -36660,7 +36660,7 @@ var require_dist_node6 = __commonJS({
         DEFAULTS: DEFAULTS2,
         defaults: withDefaults.bind(null, DEFAULTS2),
         merge: merge.bind(null, DEFAULTS2),
-        parse: parse3
+        parse: parse2
       });
     }
     var endpoint = withDefaults(null, DEFAULTS);
@@ -42145,7 +42145,7 @@ var require_parse3 = __commonJS({
       CHAR_NO_BREAK_SPACE,
       CHAR_ZERO_WIDTH_NOBREAK_SPACE
     } = require_constants11();
-    var parse3 = (input, options = {}) => {
+    var parse2 = (input, options = {}) => {
       if (typeof input !== "string") {
         throw new TypeError("Expected a string");
       }
@@ -42345,7 +42345,7 @@ var require_parse3 = __commonJS({
       push2({ type: "eos" });
       return ast;
     };
-    module2.exports = parse3;
+    module2.exports = parse2;
   }
 });
 
@@ -42356,7 +42356,7 @@ var require_braces = __commonJS({
     var stringify = require_stringify();
     var compile = require_compile();
     var expand2 = require_expand();
-    var parse3 = require_parse3();
+    var parse2 = require_parse3();
     var braces = (input, options = {}) => {
       let output = [];
       if (Array.isArray(input)) {
@@ -42376,7 +42376,7 @@ var require_braces = __commonJS({
       }
       return output;
     };
-    braces.parse = (input, options = {}) => parse3(input, options);
+    braces.parse = (input, options = {}) => parse2(input, options);
     braces.stringify = (input, options = {}) => {
       if (typeof input === "string") {
         return stringify(braces.parse(input, options), options);
@@ -43029,7 +43029,7 @@ var require_parse4 = __commonJS({
     var syntaxError = (type, char) => {
       return `Missing ${type}: "${char}" - use "\\\\${char}" to match literal characters`;
     };
-    var parse3 = (input, options) => {
+    var parse2 = (input, options) => {
       if (typeof input !== "string") {
         throw new TypeError("Expected a string");
       }
@@ -43178,7 +43178,7 @@ var require_parse4 = __commonJS({
             output = token.close = `)$))${extglobStar}`;
           }
           if (token.inner.includes("*") && (rest = remaining()) && /^\.[^\\/.]+$/.test(rest)) {
-            const expression = parse3(rest, { ...options, fastpaths: false }).output;
+            const expression = parse2(rest, { ...options, fastpaths: false }).output;
             output = token.close = `)${expression})${extglobStar})`;
           }
           if (token.prev.type === "bos") {
@@ -43277,9 +43277,9 @@ var require_parse4 = __commonJS({
                 const idx = prev.value.lastIndexOf("[");
                 const pre = prev.value.slice(0, idx);
                 const rest2 = prev.value.slice(idx + 2);
-                const posix2 = POSIX_REGEX_SOURCE[rest2];
-                if (posix2) {
-                  prev.value = pre + posix2;
+                const posix3 = POSIX_REGEX_SOURCE[rest2];
+                if (posix3) {
+                  prev.value = pre + posix3;
                   state.backtrack = true;
                   advance();
                   if (!bos.output && tokens.indexOf(prev) === 1) {
@@ -43703,7 +43703,7 @@ var require_parse4 = __commonJS({
       }
       return state;
     };
-    parse3.fastpaths = (input, options) => {
+    parse2.fastpaths = (input, options) => {
       const opts = { ...options };
       const max = typeof opts.maxLength === "number" ? Math.min(MAX_LENGTH, opts.maxLength) : MAX_LENGTH;
       const len = input.length;
@@ -43769,7 +43769,7 @@ var require_parse4 = __commonJS({
       }
       return source;
     };
-    module2.exports = parse3;
+    module2.exports = parse2;
   }
 });
 
@@ -43779,7 +43779,7 @@ var require_picomatch = __commonJS({
     "use strict";
     var path10 = require("path");
     var scan = require_scan();
-    var parse3 = require_parse4();
+    var parse2 = require_parse4();
     var utils = require_utils7();
     var constants = require_constants12();
     var isObject = (val2) => val2 && typeof val2 === "object" && !Array.isArray(val2);
@@ -43800,7 +43800,7 @@ var require_picomatch = __commonJS({
         throw new TypeError("Expected pattern to be a non-empty string");
       }
       const opts = options || {};
-      const posix2 = utils.isWindows(options);
+      const posix3 = utils.isWindows(options);
       const regex = isState ? picomatch.compileRe(glob2, options) : picomatch.makeRe(glob2, options, false, true);
       const state = regex.state;
       delete regex.state;
@@ -43810,8 +43810,8 @@ var require_picomatch = __commonJS({
         isIgnored = picomatch(opts.ignore, ignoreOpts, returnState);
       }
       const matcher = (input, returnObject = false) => {
-        const { isMatch, match: match2, output } = picomatch.test(input, regex, options, { glob: glob2, posix: posix2 });
-        const result = { glob: glob2, state, regex, posix: posix2, input, output, match: match2, isMatch };
+        const { isMatch, match: match2, output } = picomatch.test(input, regex, options, { glob: glob2, posix: posix3 });
+        const result = { glob: glob2, state, regex, posix: posix3, input, output, match: match2, isMatch };
         if (typeof opts.onResult === "function") {
           opts.onResult(result);
         }
@@ -43836,7 +43836,7 @@ var require_picomatch = __commonJS({
       }
       return matcher;
     };
-    picomatch.test = (input, regex, options, { glob: glob2, posix: posix2 } = {}) => {
+    picomatch.test = (input, regex, options, { glob: glob2, posix: posix3 } = {}) => {
       if (typeof input !== "string") {
         throw new TypeError("Expected input to be a string");
       }
@@ -43844,7 +43844,7 @@ var require_picomatch = __commonJS({
         return { isMatch: false, output: "" };
       }
       const opts = options || {};
-      const format = opts.format || (posix2 ? utils.toPosixSlashes : null);
+      const format = opts.format || (posix3 ? utils.toPosixSlashes : null);
       let match2 = input === glob2;
       let output = match2 && format ? format(input) : input;
       if (match2 === false) {
@@ -43853,21 +43853,21 @@ var require_picomatch = __commonJS({
       }
       if (match2 === false || opts.capture === true) {
         if (opts.matchBase === true || opts.basename === true) {
-          match2 = picomatch.matchBase(input, regex, options, posix2);
+          match2 = picomatch.matchBase(input, regex, options, posix3);
         } else {
           match2 = regex.exec(output);
         }
       }
       return { isMatch: Boolean(match2), match: match2, output };
     };
-    picomatch.matchBase = (input, glob2, options, posix2 = utils.isWindows(options)) => {
+    picomatch.matchBase = (input, glob2, options, posix3 = utils.isWindows(options)) => {
       const regex = glob2 instanceof RegExp ? glob2 : picomatch.makeRe(glob2, options);
       return regex.test(path10.basename(input));
     };
     picomatch.isMatch = (str, patterns, options) => picomatch(patterns, options)(str);
     picomatch.parse = (pattern, options) => {
       if (Array.isArray(pattern)) return pattern.map((p) => picomatch.parse(p, options));
-      return parse3(pattern, { ...options, fastpaths: false });
+      return parse2(pattern, { ...options, fastpaths: false });
     };
     picomatch.scan = (input, options) => scan(input, options);
     picomatch.compileRe = (state, options, returnOutput = false, returnState = false) => {
@@ -43893,10 +43893,10 @@ var require_picomatch = __commonJS({
       }
       let parsed = { negated: false, fastpaths: true };
       if (options.fastpaths !== false && (input[0] === "." || input[0] === "*")) {
-        parsed.output = parse3.fastpaths(input, options);
+        parsed.output = parse2.fastpaths(input, options);
       }
       if (!parsed.output) {
-        parsed = parse3(input, options);
+        parsed = parse2(input, options);
       }
       return picomatch.compileRe(parsed, options, returnOutput, returnState);
     };
@@ -44049,9 +44049,9 @@ var require_micromatch = __commonJS({
       return [].concat(patterns).every((p) => picomatch(p, options)(str));
     };
     micromatch2.capture = (glob2, input, options) => {
-      let posix2 = utils.isWindows(options);
+      let posix3 = utils.isWindows(options);
       let regex = picomatch.makeRe(String(glob2), { ...options, capture: true });
-      let match2 = regex.exec(posix2 ? utils.toPosixSlashes(input) : input);
+      let match2 = regex.exec(posix3 ? utils.toPosixSlashes(input) : input);
       if (match2) {
         return match2.slice(1).map((v) => v === void 0 ? "" : v);
       }
@@ -44184,8 +44184,8 @@ var require_pattern = __commonJS({
     }
     exports2.endsWithSlashGlobStar = endsWithSlashGlobStar;
     function isAffectDepthOfReadingPattern(pattern) {
-      const basename3 = path10.basename(pattern);
-      return endsWithSlashGlobStar(pattern) || isStaticPattern(basename3);
+      const basename = path10.basename(pattern);
+      return endsWithSlashGlobStar(pattern) || isStaticPattern(basename);
     }
     exports2.isAffectDepthOfReadingPattern = isAffectDepthOfReadingPattern;
     function expandPatternsWithBraceExpansion2(patterns) {
@@ -46477,19 +46477,19 @@ var require_out4 = __commonJS({
         return utils.path.convertPathToPattern(source);
       }
       FastGlob2.convertPathToPattern = convertPathToPattern2;
-      let posix2;
-      (function(posix3) {
+      let posix3;
+      (function(posix4) {
         function escapePath2(source) {
           assertPatternsInput2(source);
           return utils.path.escapePosixPath(source);
         }
-        posix3.escapePath = escapePath2;
+        posix4.escapePath = escapePath2;
         function convertPathToPattern3(source) {
           assertPatternsInput2(source);
           return utils.path.convertPosixPathToPattern(source);
         }
-        posix3.convertPathToPattern = convertPathToPattern3;
-      })(posix2 = FastGlob2.posix || (FastGlob2.posix = {}));
+        posix4.convertPathToPattern = convertPathToPattern3;
+      })(posix3 = FastGlob2.posix || (FastGlob2.posix = {}));
       let win322;
       (function(win323) {
         function escapePath2(source) {
@@ -52266,10 +52266,10 @@ var require_packer_sync = __commonJS({
 var require_png_sync = __commonJS({
   "node_modules/.pnpm/pngjs@7.0.0/node_modules/pngjs/lib/png-sync.js"(exports2) {
     "use strict";
-    var parse3 = require_parser_sync();
+    var parse2 = require_parser_sync();
     var pack = require_packer_sync();
     exports2.read = function(buffer, options) {
-      return parse3(buffer, options || {});
+      return parse2(buffer, options || {});
     };
     exports2.write = function(png, options) {
       return pack(png, options);
@@ -62327,7 +62327,7 @@ var require_ms = __commonJS({
       options = options || {};
       var type = typeof val2;
       if (type === "string" && val2.length > 0) {
-        return parse3(val2);
+        return parse2(val2);
       } else if (type === "number" && isFinite(val2)) {
         return options.long ? fmtLong(val2) : fmtShort(val2);
       }
@@ -62335,7 +62335,7 @@ var require_ms = __commonJS({
         "val is not a non-empty string or a valid number. val=" + JSON.stringify(val2)
       );
     };
-    function parse3(str) {
+    function parse2(str) {
       str = String(str);
       if (str.length > 100) {
         return;
@@ -66287,7 +66287,7 @@ var require_deserializationPolicy = __commonJS({
       return result;
     }
     async function deserializeResponseBody(jsonContentTypes, xmlContentTypes, response, options, parseXML) {
-      const parsedResponse = await parse3(jsonContentTypes, xmlContentTypes, response, options, parseXML);
+      const parsedResponse = await parse2(jsonContentTypes, xmlContentTypes, response, options, parseXML);
       if (!shouldDeserializeResponse(parsedResponse)) {
         return parsedResponse;
       }
@@ -66389,7 +66389,7 @@ var require_deserializationPolicy = __commonJS({
       }
       return { error, shouldReturnResponse: false };
     }
-    async function parse3(jsonContentTypes, xmlContentTypes, operationResponse, opts, parseXML) {
+    async function parse2(jsonContentTypes, xmlContentTypes, operationResponse, opts, parseXML) {
       var _a;
       if (!((_a = operationResponse.request.streamResponseStatusCodes) === null || _a === void 0 ? void 0 : _a.has(operationResponse.status)) && operationResponse.bodyAsText) {
         const text = operationResponse.bodyAsText;
@@ -118920,7 +118920,7 @@ var require_binary = __commonJS({
       });
       return stream2;
     };
-    exports2.parse = function parse3(buffer) {
+    exports2.parse = function parse2(buffer) {
       var self2 = words(function(bytes, cb) {
         return function(name) {
           if (offset + bytes <= buffer.length) {
@@ -130868,6 +130868,15 @@ var badge = (result) => {
   }
   return "![success](https://img.shields.io/badge/%E2%9C%94%20reg-passed-green)";
 };
+var urlPath = (item) => item.split("/").map(encodeURIComponent).join("/");
+var diffPath = (item) => {
+  const { dir: dir2, name } = import_path3.posix.parse(item);
+  return urlPath(import_path3.posix.join(dir2, `${name}.webp`));
+};
+var itemLabel = (item) => {
+  const { dir: dir2, name } = import_path3.posix.parse(item);
+  return dir2 ? `${dir2} \xB7 ${name}` : name;
+};
 var itemsTable = ({
   result,
   baseUrl,
@@ -130877,29 +130886,24 @@ var itemsTable = ({
   const image = (alt, dir2, filename) => `<img alt="${alt}" src="${baseUrl}${dir2}/${filename}?raw=true" width="${width}">`;
   const items = [
     ...result.failedItems.map((item) => {
-      const base = (0, import_path3.basename)(item);
-      const filename = encodeURIComponent(base);
-      const diffName = encodeURIComponent(`${(0, import_path3.parse)(base).name}.webp`);
       return {
-        base,
-        before: image("Expected", "expected", filename),
-        after: image("Actual", "actual", filename),
-        diff: image("Difference", "diff", diffName)
+        label: itemLabel(item),
+        before: image("Expected", "expected", urlPath(item)),
+        after: image("Actual", "actual", urlPath(item)),
+        diff: image("Difference", "diff", diffPath(item))
       };
     }),
     ...result.newItems.map((item) => {
-      const base = (0, import_path3.basename)(item);
-      return { base, before: "", after: image("NewItem", "actual", encodeURIComponent(base)), diff: "" };
+      return { label: itemLabel(item), before: "", after: image("NewItem", "actual", urlPath(item)), diff: "" };
     }),
     ...result.deletedItems.map((item) => {
-      const base = (0, import_path3.basename)(item);
-      return { base, before: image("DeleteItem", "expected", encodeURIComponent(base)), after: "", diff: "" };
+      return { label: itemLabel(item), before: image("DeleteItem", "expected", urlPath(item)), after: "", diff: "" };
     })
   ];
   const header = commentReportDiff ? "| before | after | diff |\n|--|--|--|" : "| before | after |\n|--|--|";
   return `${items.map(
-    ({ base, before, after, diff }) => `
-#### \`${base}\`
+    ({ label, before, after, diff }) => `
+#### ${label}
 
 ${header}
 | ${before} | ${after} |${commentReportDiff ? ` ${diff} |` : ""}
@@ -130927,11 +130931,11 @@ var differences = ({
 ### Differences
   
 ${result.failedItems.map((item) => {
-    const base = (0, import_path3.basename)(item);
-    const filename = encodeURIComponent(base);
+    const base = item;
+    const filename = urlPath(item);
     const actual = baseUrl + "actual/" + filename + "?raw=true";
     const expected = baseUrl + "expected/" + filename + "?raw=true";
-    const diffName = encodeURIComponent(`${(0, import_path3.parse)(base).name}.webp`);
+    const diffName = diffPath(item);
     const diff = baseUrl + "diff/" + diffName + "?raw=true";
     const table = `
 | actual|![Actual](${actual}) |
@@ -130962,8 +130966,8 @@ var newItems = ({
 ### New Items
   
 ${result.newItems.map((item) => {
-    const base = (0, import_path3.basename)(item);
-    const filename = encodeURIComponent(base);
+    const base = item;
+    const filename = urlPath(item);
     const img = baseUrl + "actual/" + filename + "?raw=true";
     const table = `
 |  |
@@ -130993,8 +130997,8 @@ var deletedItems = ({
 ### Deleted Items
   
 ${result.deletedItems.map((item) => {
-    const base = (0, import_path3.basename)(item);
-    const filename = encodeURIComponent(base);
+    const base = item;
+    const filename = urlPath(item);
     const img = baseUrl + "expected/" + filename + "?raw=true";
     const table = `
 |  |
@@ -131275,17 +131279,24 @@ var genConfig = (input) => {
   };
   return config;
 };
+var copyItems = async (items, from, to, name = (item) => item) => {
+  for (const item of items) {
+    const target = path8.join(to, name(item));
+    await import_fs5.promises.mkdir(path8.dirname(target), { recursive: true });
+    await import_fs5.promises.copyFile(path8.join(from, name(item)), target);
+  }
+};
 var copyImages = async (result, temp, dest) => {
   log.info(`Copying all files`);
+  const expectedDir = path8.join(workspace(), EXPECTED_DIR_NAME);
+  const actualDir = path8.join(workspace(), ACTUAL_DIR_NAME);
   if (result.deletedItems.length > 0) {
     log.info(`Copying deleted files`);
-    const deleted = result.deletedItems.map((item) => `${path8.join(workspace(), EXPECTED_DIR_NAME)}/${item}`);
-    await cpy(deleted, `${temp}/${dest}/expected/`);
+    await copyItems(result.deletedItems, expectedDir, `${temp}/${dest}/expected`);
   }
   if (result.newItems.length > 0) {
     log.info(`Copying new files`);
-    const newGlobs = result.newItems.map((item) => `${path8.join(workspace(), ACTUAL_DIR_NAME)}/${item}`);
-    await cpy(newGlobs, `${temp}/${dest}/actual/`);
+    await copyItems(result.newItems, actualDir, `${temp}/${dest}/actual`);
   }
   if (result.failedItems.length > 0) {
     log.info(`Copying failed files`);
@@ -131293,24 +131304,13 @@ var copyImages = async (result, temp, dest) => {
       const parsed = path8.parse(p);
       return path8.join(parsed.dir, `${parsed.name}.webp`);
     };
-    const failedGlobs = result.failedItems.map(
-      (item) => `${path8.join(workspace(), DIFF_DIR_NAME)}/${itemToWebp(item)}`
-    );
-    await cpy(failedGlobs, `${temp}/${dest}/diff/`);
-    const expectedGlobs = result.failedItems.map(
-      (item) => `${path8.join(workspace(), EXPECTED_DIR_NAME)}/${item}`
-    );
-    await cpy(expectedGlobs, `${temp}/${dest}/expected/`);
-    const actualGlobs = result.failedItems.map((item) => `${path8.join(workspace(), ACTUAL_DIR_NAME)}/${item}`);
-    await cpy(actualGlobs, `${temp}/${dest}/actual/`);
+    await copyItems(result.failedItems, path8.join(workspace(), DIFF_DIR_NAME), `${temp}/${dest}/diff`, itemToWebp);
+    await copyItems(result.failedItems, expectedDir, `${temp}/${dest}/expected`);
+    await copyItems(result.failedItems, actualDir, `${temp}/${dest}/actual`);
     for (const item of result.failedItems) {
-      const name = path8.basename(item);
-      const boxes = highlightChanges(
-        `${temp}/${dest}/expected/${name}`,
-        path8.join(workspace(), ACTUAL_DIR_NAME, item)
-      );
+      const boxes = highlightChanges(`${temp}/${dest}/expected/${item}`, path8.join(actualDir, item));
       log.info(
-        boxes === null ? `Not a PNG, changes not highlighted: ${name}` : `Highlighted ${boxes} changed regions: ${name}`
+        boxes === null ? `Not a PNG, changes not highlighted: ${item}` : `Highlighted ${boxes} changed regions: ${item}`
       );
     }
   }
