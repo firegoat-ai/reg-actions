@@ -11,7 +11,7 @@
     "package:wasm": "cp node_modules/@bokuweb/reg-cli-wasm/dist/shared/reg.wasm dist/lib/reg.wasm",
     "package:main": "esbuild src/main.ts --bundle --platform=node --format=cjs --outfile=dist/lib/index.cjs",
     "package": "npm run package:entry && npm run package:worker && npm run package:main && npm run package:wasm",
-    "test": "esbuild src/comment.test.ts --bundle --platform=node --format=esm --outfile=lib/comment.test.mjs && node --test lib/comment.test.mjs"
+    "test": "esbuild src/comment.test.ts src/highlight.test.ts --bundle --platform=node --format=cjs --outdir=lib/test --out-extension:.js=.cjs && node --test lib/test/*.cjs"
   },
   "repository": {
     "type": "git",
@@ -54,7 +54,8 @@
     "fast-glob": "^3.3.3",
     "glob": "^10.5.0",
     "loglevel": "^1.9.2",
-    "make-dir": "^4.0.0"
+    "make-dir": "^4.0.0",
+    "pngjs": "7.0.0"
   },
   "devDependencies": {
     "@octokit/openapi-types": "^22.2.0",
@@ -63,6 +64,7 @@
     "@types/loglevel": "^1.6.3",
     "@types/make-dir": "^2.1.0",
     "@types/node": "^22.18.12",
+    "@types/pngjs": "6.0.5",
     "@vercel/ncc": "^0.38.4",
     "esbuild": "^0.25.11",
     "typescript": "^5.9.3"

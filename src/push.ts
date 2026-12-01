@@ -26,6 +26,7 @@ import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import * as path from 'path';
 import cpy from 'cpy';
+import { highlightChanges } from './highlight';
 
 import { mkdirP } from '@actions/io';
 import {
@@ -132,6 +133,19 @@ const copyImages = async (result: CompareOutput, temp: string, dest: string): Pr
     await cpy(expectedGlobs, `${temp}/${dest}/expected/`);
     const actualGlobs = result.failedItems.map(item => `${path.join(workspace(), constants.ACTUAL_DIR_NAME)}/${item}`);
     await cpy(actualGlobs, `${temp}/${dest}/actual/`);
+
+    for (const item of result.failedItems) {
+      const name = path.basename(item);
+      const boxes = highlightChanges(
+        path.join(workspace(), constants.EXPECTED_DIR_NAME, item),
+        `${temp}/${dest}/actual/${name}`,
+      );
+      log.info(
+        boxes === null
+          ? `Not a PNG, changes not highlighted: ${name}`
+          : `Highlighted ${boxes} changed regions: ${name}`,
+      );
+    }
   }
   return;
 };
