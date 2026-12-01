@@ -25,7 +25,6 @@ import { stream as fgStream } from 'fast-glob';
 import { promises as fs } from 'fs';
 import { tmpdir } from 'os';
 import * as path from 'path';
-import cpy from 'cpy';
 import { highlightChanges } from './highlight';
 
 import { mkdirP } from '@actions/io';
@@ -102,19 +101,30 @@ const genConfig = (input: PushImagesInput): Config => {
   return config;
 };
 
+// Each item keeps its path under the capture directory (storycap writes one
+// directory per story title), so stories that share a file name, such as two
+// `Default.png`, never overwrite each other.
+const copyItems = async (items: string[], from: string, to: string, name: (item: string) => string = item => item) => {
+  for (const item of items) {
+    const target = path.join(to, name(item));
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    await fs.copyFile(path.join(from, name(item)), target);
+  }
+};
+
 const copyImages = async (result: CompareOutput, temp: string, dest: string): Promise<void> => {
   log.info(`Copying all files`);
+  const expectedDir = path.join(workspace(), constants.EXPECTED_DIR_NAME);
+  const actualDir = path.join(workspace(), constants.ACTUAL_DIR_NAME);
 
   if (result.deletedItems.length > 0) {
     log.info(`Copying deleted files`);
-    const deleted = result.deletedItems.map(item => `${path.join(workspace(), constants.EXPECTED_DIR_NAME)}/${item}`);
-    await cpy(deleted, `${temp}/${dest}/expected/`);
+    await copyItems(result.deletedItems, expectedDir, `${temp}/${dest}/expected`);
   }
 
   if (result.newItems.length > 0) {
     log.info(`Copying new files`);
-    const newGlobs = result.newItems.map(item => `${path.join(workspace(), constants.ACTUAL_DIR_NAME)}/${item}`);
-    await cpy(newGlobs, `${temp}/${dest}/actual/`);
+    await copyItems(result.newItems, actualDir, `${temp}/${dest}/actual`);
   }
 
   if (result.failedItems.length > 0) {
@@ -123,28 +133,16 @@ const copyImages = async (result: CompareOutput, temp: string, dest: string): Pr
       const parsed = path.parse(p);
       return path.join(parsed.dir, `${parsed.name}.webp`);
     };
-    const failedGlobs = result.failedItems.map(
-      item => `${path.join(workspace(), constants.DIFF_DIR_NAME)}/${itemToWebp(item)}`,
-    );
-    await cpy(failedGlobs, `${temp}/${dest}/diff/`);
-
-    const expectedGlobs = result.failedItems.map(
-      item => `${path.join(workspace(), constants.EXPECTED_DIR_NAME)}/${item}`,
-    );
-    await cpy(expectedGlobs, `${temp}/${dest}/expected/`);
-    const actualGlobs = result.failedItems.map(item => `${path.join(workspace(), constants.ACTUAL_DIR_NAME)}/${item}`);
-    await cpy(actualGlobs, `${temp}/${dest}/actual/`);
+    await copyItems(result.failedItems, path.join(workspace(), constants.DIFF_DIR_NAME), `${temp}/${dest}/diff`, itemToWebp);
+    await copyItems(result.failedItems, expectedDir, `${temp}/${dest}/expected`);
+    await copyItems(result.failedItems, actualDir, `${temp}/${dest}/actual`);
 
     for (const item of result.failedItems) {
-      const name = path.basename(item);
-      const boxes = highlightChanges(
-        `${temp}/${dest}/expected/${name}`,
-        path.join(workspace(), constants.ACTUAL_DIR_NAME, item),
-      );
+      const boxes = highlightChanges(`${temp}/${dest}/expected/${item}`, path.join(actualDir, item));
       log.info(
         boxes === null
-          ? `Not a PNG, changes not highlighted: ${name}`
-          : `Highlighted ${boxes} changed regions: ${name}`,
+          ? `Not a PNG, changes not highlighted: ${item}`
+          : `Highlighted ${boxes} changed regions: ${item}`,
       );
     }
   }

@@ -173,7 +173,7 @@ The option to disable push to a branch. When set to true, the `branch` option is
 - Type: String
 - Default: `"raw"`
 
-The option how to render changed file in comment. This action will change PR and workflow summary report format. Available options are `raw`, `summarized` and `table`. `raw` will render report comment with expanded results. `summarized` will render report comment using `<details>` tag to summarize by changed files. `table` will render, without collapsing, a heading per changed, new and deleted file followed by a `before` | `after` table (see `comment-report-diff`). The comment opens with a one-line summary of what changed; the compared commits, artifact link and counts sit in a footer below the screenshots. Changed regions are outlined in red on the `before` image; the `after` image is shown as captured.
+The option how to render changed file in comment. This action will change PR and workflow summary report format. Available options are `raw`, `summarized` and `table`. `raw` will render report comment with expanded results. `summarized` will render report comment using `<details>` tag to summarize by changed files. `table` will render, without collapsing, a heading per changed, new and deleted file followed by a `before` | `after` table (see `comment-report-diff`). The comment opens with a one-line summary of what changed; the compared commits, artifact link and counts sit in a footer below the screenshots. Changed regions are outlined in red on the `before` image; the `after` image is shown as captured. Each heading is the image's path under `image-directory-path` (for storycap, the story title), e.g. `Pages/Friction · List`, so images that share a file name stay apart.
 
 #### `comment-report-diff` (Optional)
 

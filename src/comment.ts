@@ -1,4 +1,4 @@
-import { basename, parse } from 'path';
+import { posix } from 'path';
 
 import { Event } from './event';
 import { Run } from './run';
@@ -42,6 +42,19 @@ const badge = (result: CompareOutput) => {
   return '![success](https://img.shields.io/badge/%E2%9C%94%20reg-passed-green)';
 };
 
+// Items keep their path under the capture directory (storycap: one directory
+// per story title), so stories sharing a file name stay apart.
+const urlPath = (item: string) => item.split('/').map(encodeURIComponent).join('/');
+const diffPath = (item: string) => {
+  const { dir, name } = posix.parse(item);
+  return urlPath(posix.join(dir, `${name}.webp`));
+};
+// "Pages/Friction/List.png" reads "Pages/Friction · List".
+const itemLabel = (item: string) => {
+  const { dir, name } = posix.parse(item);
+  return dir ? `${dir} · ${name}` : name;
+};
+
 const itemsTable = ({
   result,
   baseUrl,
@@ -58,30 +71,25 @@ const itemsTable = ({
     `<img alt="${alt}" src="${baseUrl}${dir}/${filename}?raw=true" width="${width}">`;
   const items = [
     ...result.failedItems.map(item => {
-      const base = basename(item);
-      const filename = encodeURIComponent(base);
-      const diffName = encodeURIComponent(`${parse(base).name}.webp`);
       return {
-        base,
-        before: image('Expected', 'expected', filename),
-        after: image('Actual', 'actual', filename),
-        diff: image('Difference', 'diff', diffName),
+        label: itemLabel(item),
+        before: image('Expected', 'expected', urlPath(item)),
+        after: image('Actual', 'actual', urlPath(item)),
+        diff: image('Difference', 'diff', diffPath(item)),
       };
     }),
     ...result.newItems.map(item => {
-      const base = basename(item);
-      return { base, before: '', after: image('NewItem', 'actual', encodeURIComponent(base)), diff: '' };
+      return { label: itemLabel(item), before: '', after: image('NewItem', 'actual', urlPath(item)), diff: '' };
     }),
     ...result.deletedItems.map(item => {
-      const base = basename(item);
-      return { base, before: image('DeleteItem', 'expected', encodeURIComponent(base)), after: '', diff: '' };
+      return { label: itemLabel(item), before: image('DeleteItem', 'expected', urlPath(item)), after: '', diff: '' };
     }),
   ];
   const header = commentReportDiff ? '| before | after | diff |\n|--|--|--|' : '| before | after |\n|--|--|';
   return `${items
   .map(
-    ({ base, before, after, diff }) => `
-#### \`${base}\`
+    ({ label, before, after, diff }) => `
+#### ${label}
 
 ${header}
 | ${before} | ${after} |${commentReportDiff ? ` ${diff} |` : ''}
@@ -124,11 +132,11 @@ const differences = ({
   
 ${result.failedItems
   .map(item => {
-    const base = basename(item);
-    const filename = encodeURIComponent(base);
+    const base = item;
+    const filename = urlPath(item);
     const actual = baseUrl + 'actual/' + filename + '?raw=true';
     const expected = baseUrl + 'expected/' + filename + '?raw=true';
-    const diffName = encodeURIComponent(`${parse(base).name}.webp`);
+    const diffName = diffPath(item);
     const diff = baseUrl + 'diff/' + diffName + '?raw=true';
     const table = `
 | actual|![Actual](${actual}) |
@@ -168,8 +176,8 @@ const newItems = ({
   
 ${result.newItems
   .map(item => {
-    const base = basename(item);
-    const filename = encodeURIComponent(base);
+    const base = item;
+    const filename = urlPath(item);
     const img = baseUrl + 'actual/' + filename + '?raw=true';
     const table = `
 |  |
@@ -207,8 +215,8 @@ const deletedItems = ({
   
 ${result.deletedItems
   .map(item => {
-    const base = basename(item);
-    const filename = encodeURIComponent(base);
+    const base = item;
+    const filename = urlPath(item);
     const img = baseUrl + 'expected/' + filename + '?raw=true';
     const table = `
 |  |

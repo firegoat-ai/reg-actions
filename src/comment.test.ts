@@ -36,23 +36,23 @@ test('table format renders a heading and a before | after table per changed, new
   assert.ok(
     body.startsWith(`**Visual diff:** 1 changed · 1 new · 1 deleted · 1 unchanged
 
-#### \`changed.png\`
+#### images · changed
 
 | before | after |
 |--|--|
-| <img alt="Expected" src="${baseUrl}expected/changed.png?raw=true" width="400"> | <img alt="Actual" src="${baseUrl}actual/changed.png?raw=true" width="400"> |
+| <img alt="Expected" src="${baseUrl}expected/images/changed.png?raw=true" width="400"> | <img alt="Actual" src="${baseUrl}actual/images/changed.png?raw=true" width="400"> |
 
-#### \`new.png\`
-
-| before | after |
-|--|--|
-|  | <img alt="NewItem" src="${baseUrl}actual/new.png?raw=true" width="400"> |
-
-#### \`deleted.png\`
+#### images · new
 
 | before | after |
 |--|--|
-| <img alt="DeleteItem" src="${baseUrl}expected/deleted.png?raw=true" width="400"> |  |
+|  | <img alt="NewItem" src="${baseUrl}actual/images/new.png?raw=true" width="400"> |
+
+#### images · deleted
+
+| before | after |
+|--|--|
+| <img alt="DeleteItem" src="${baseUrl}expected/images/deleted.png?raw=true" width="400"> |  |
 `),
     body,
   );
@@ -65,23 +65,23 @@ test('table format with comment-report-diff adds a diff column', () => {
   const body = createCommentWithTarget(input('table', true));
 
   assert.ok(
-    body.includes(`#### \`changed.png\`
+    body.includes(`#### images · changed
 
 | before | after | diff |
 |--|--|--|
-| <img alt="Expected" src="${baseUrl}expected/changed.png?raw=true" width="260"> | <img alt="Actual" src="${baseUrl}actual/changed.png?raw=true" width="260"> | <img alt="Difference" src="${baseUrl}diff/changed.webp?raw=true" width="260"> |
+| <img alt="Expected" src="${baseUrl}expected/images/changed.png?raw=true" width="260"> | <img alt="Actual" src="${baseUrl}actual/images/changed.png?raw=true" width="260"> | <img alt="Difference" src="${baseUrl}diff/images/changed.webp?raw=true" width="260"> |
 
-#### \`new.png\`
-
-| before | after | diff |
-|--|--|--|
-|  | <img alt="NewItem" src="${baseUrl}actual/new.png?raw=true" width="260"> |  |
-
-#### \`deleted.png\`
+#### images · new
 
 | before | after | diff |
 |--|--|--|
-| <img alt="DeleteItem" src="${baseUrl}expected/deleted.png?raw=true" width="260"> |  |  |
+|  | <img alt="NewItem" src="${baseUrl}actual/images/new.png?raw=true" width="260"> |  |
+
+#### images · deleted
+
+| before | after | diff |
+|--|--|--|
+| <img alt="DeleteItem" src="${baseUrl}expected/images/deleted.png?raw=true" width="260"> |  |  |
 `),
     body,
   );
@@ -89,7 +89,7 @@ test('table format with comment-report-diff adds a diff column', () => {
 
 test('raw and summarized formats keep the collapsed report', () => {
   assert.ok(createCommentWithTarget(input('raw')).includes('<summary>📝 Report</summary>'));
-  assert.ok(createCommentWithTarget(input('summarized')).includes('<summary>changed.png</summary>'));
+  assert.ok(createCommentWithTarget(input('summarized')).includes('<summary>images/changed.png</summary>'));
 });
 
 test('table format puts the run metadata in a footer below the screenshots', () => {
@@ -130,4 +130,22 @@ test('table format trims the screenshots, not the footer, past the size limit', 
   assert.ok(new Blob([body]).size <= 60 * 1024);
   assert.ok(body.includes('report is omitted'));
   assert.ok(isRegActionComment({ artifactName: 'reg', body }));
+});
+
+test('stories sharing a file name keep their own path, URL and heading', () => {
+  const body = createCommentWithTarget({
+    ...input('table'),
+    result: {
+      passedItems: [],
+      failedItems: ['Pages/Friction/List.png', 'Pages/Insights/List.png'],
+      newItems: ['Root.png'],
+      deletedItems: [],
+    },
+  } as CreateCommentWithTargetInput);
+
+  assert.ok(body.includes('#### Pages/Friction · List\n'), body);
+  assert.ok(body.includes('#### Pages/Insights · List\n'), body);
+  assert.ok(body.includes('#### Root\n'), body);
+  assert.ok(body.includes(`src="${baseUrl}expected/Pages/Friction/List.png?raw=true"`), body);
+  assert.ok(body.includes(`src="${baseUrl}actual/Pages/Insights/List.png?raw=true"`), body);
 });
