@@ -46,7 +46,11 @@ test('pixels outside the expected image count as changed', () => {
   assert.deepEqual(changedRegions(blank(10, 5), blank(10, 8)), [{ x0: 0, y0: 5, x1: 9, y1: 7 }]);
 });
 
-test('highlightChanges draws a red border around the change on the after image', () => {
+test('pixels outside the actual image count as changed', () => {
+  assert.deepEqual(changedRegions(blank(10, 8), blank(10, 5)), [{ x0: 0, y0: 5, x1: 9, y1: 7 }]);
+});
+
+test('highlightChanges draws a red border around the change on the before image and leaves the after image clean', () => {
   const dir = mkdtempSync(join(tmpdir(), 'reg-highlight-'));
   const expected = blank(100, 100);
   const actual = blank(100, 100);
@@ -56,14 +60,15 @@ test('highlightChanges draws a red border around the change on the after image',
 
   assert.equal(highlightChanges(join(dir, 'expected.png'), join(dir, 'actual.png')), 1);
 
-  const written = PNG.sync.read(readFileSync(join(dir, 'actual.png')));
+  assert.deepEqual(readFileSync(join(dir, 'actual.png')), PNG.sync.write(actual));
+  const written = PNG.sync.read(readFileSync(join(dir, 'expected.png')));
   const rgba = (x: number, y: number) => [...written.data.subarray((y * 100 + x) * 4, (y * 100 + x) * 4 + 4)];
   const red = [0xff, 0, 0, 0xff];
   assert.deepEqual(rgba(36, 36), red);
   assert.deepEqual(rgba(38, 45), red);
   assert.deepEqual(rgba(53, 53), red);
   assert.deepEqual(rgba(45, 51), red);
-  assert.deepEqual(rgba(45, 45), [0, 0, 0xff, 0xff]);
+  assert.deepEqual(rgba(45, 45), [0xff, 0xff, 0xff, 0xff]);
   assert.deepEqual(rgba(39, 45), [0xff, 0xff, 0xff, 0xff]);
   assert.deepEqual(rgba(35, 35), [0xff, 0xff, 0xff, 0xff]);
 });
@@ -73,5 +78,6 @@ test('non-PNG files are left untouched', () => {
   writeFileSync(join(dir, 'expected.jpg'), 'not a png');
   writeFileSync(join(dir, 'actual.jpg'), 'not a png either');
   assert.equal(highlightChanges(join(dir, 'expected.jpg'), join(dir, 'actual.jpg')), null);
+  assert.equal(readFileSync(join(dir, 'expected.jpg'), 'utf8'), 'not a png');
   assert.equal(readFileSync(join(dir, 'actual.jpg'), 'utf8'), 'not a png either');
 });

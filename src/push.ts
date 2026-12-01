@@ -138,8 +138,8 @@ const copyImages = async (result: CompareOutput, temp: string, dest: string): Pr
     for (const item of result.failedItems) {
       const name = path.basename(item);
       const boxes = highlightChanges(
-        path.join(workspace(), constants.EXPECTED_DIR_NAME, item),
-        `${temp}/${dest}/actual/${name}`,
+        `${temp}/${dest}/expected/${name}`,
+        path.join(workspace(), constants.ACTUAL_DIR_NAME, item),
       );
       log.info(
         boxes === null
