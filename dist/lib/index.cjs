@@ -130896,9 +130896,7 @@ var itemsTable = ({
     })
   ];
   const header = commentReportDiff ? "| before | after | diff |\n|--|--|--|" : "| before | after |\n|--|--|";
-  return `   
-### \u{1F4DD} Report
-${items.map(
+  return `${items.map(
     ({ base, before, after, diff }) => `
 #### \`${base}\`
 
@@ -131043,6 +131041,32 @@ ${deletedItems({ result, baseUrl, commentReportFormat })}
 </details>`;
   const reportUrl = customReportPage ? `   
 Check out the report [here](${customReportPage}).` : "";
+  if (commentReportFormat === "table") {
+    const changes = [
+      [result.failedItems.length, "changed"],
+      [result.newItems.length, "new"],
+      [result.deletedItems.length, "deleted"]
+    ].filter(([count]) => count !== 0).map(([count, label]) => `${count} ${label}`);
+    const summary2 = `**Visual diff:** ${changes.length === 0 ? "no changes" : changes.join(" \xB7 ")} \xB7 ${result.passedItems.length} unchanged${reportUrl}`;
+    const footer = `
+
+---
+
+<sub>Compared [${currentHashShort}](https://github.com/${owner}/${repoName}/commit/${currentHash}) with [${targetHashShort}](https://github.com/${owner}/${repoName}/commit/${targetHash}) ([diff](https://github.com/${owner}/${repoName}/compare/${targetHashShort}..${currentHashShort})) \xB7 artifact [\`${artifactName}\`](https://github.com/${owner}/${repoName}/actions/runs/${runId}/artifacts/${artifactId}) \xB7 pass ${result.passedItems.length} \xB7 change ${result.failedItems.length} \xB7 new ${result.newItems.length} \xB7 delete ${result.deletedItems.length}</sub>
+
+${commentMarker(artifactName)}
+`;
+    const lines = `${summary2}
+${report}`.split("\n");
+    const omitted = `
+
+\u26A0\uFE0F report is omitted because comment body size limitation exceeded. Please check report in artifact.`;
+    if (new Blob([lines.join("\n") + footer]).size <= 60 * 1024) return lines.join("\n") + footer;
+    while (new Blob([lines.join("\n") + omitted + footer]).size > 60 * 1024) {
+      lines.pop();
+    }
+    return lines.join("\n") + omitted + footer;
+  }
   const successOrFailMessage = isSuccess(result) ? `${badge(result)}
 
  ## ArtifactName: [\`${artifactName}\`](https://github.com/${owner}/${repoName}/actions/runs/${runId}/artifacts/${artifactId})
@@ -131100,8 +131124,9 @@ ${report}
   `;
   return body.slice(0, 65536);
 };
+var commentMarker = (artifactName) => `<!-- reg-actions artifact: ${artifactName} -->`;
 var isRegActionComment = ({ artifactName, body }) => {
-  return body.includes(`## ArtifactName: \`${artifactName}\``) || body.includes(`## ArtifactName: [\`${artifactName}\`]`);
+  return body.includes(commentMarker(artifactName)) || body.includes(`## ArtifactName: \`${artifactName}\``) || body.includes(`## ArtifactName: [\`${artifactName}\`]`);
 };
 var createResolvedComment = ({ artifactName }) => {
   return `![resolved](https://img.shields.io/badge/%E2%9C%94%20reg-resolved-green)

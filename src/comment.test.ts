@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createCommentWithTarget, CreateCommentWithTargetInput } from './comment';
+import { createCommentWithTarget, CreateCommentWithTargetInput, isRegActionComment } from './comment';
 
 const baseUrl = 'https://github.com/owner/repo/blob/reg_actions/20240101_1_reg/';
 
@@ -34,7 +34,7 @@ test('table format renders a heading and a before | after table per changed, new
   const body = createCommentWithTarget(input('table'));
 
   assert.ok(
-    body.includes(`### 📝 Report
+    body.startsWith(`**Visual diff:** 1 changed · 1 new · 1 deleted · 1 unchanged
 
 #### \`changed.png\`
 
@@ -90,4 +90,44 @@ test('table format with comment-report-diff adds a diff column', () => {
 test('raw and summarized formats keep the collapsed report', () => {
   assert.ok(createCommentWithTarget(input('raw')).includes('<summary>📝 Report</summary>'));
   assert.ok(createCommentWithTarget(input('summarized')).includes('<summary>changed.png</summary>'));
+});
+
+test('table format puts the run metadata in a footer below the screenshots', () => {
+  const body = createCommentWithTarget(input('table'));
+  const footer = body.indexOf('\n---\n');
+
+  assert.ok(footer > body.indexOf('deleted.png'), body);
+  assert.ok(
+    body
+      .slice(footer)
+      .includes(
+        '<sub>Compared [aaaaaaa](https://github.com/owner/repo/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa) with [bbbbbbb](https://github.com/owner/repo/commit/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb) ([diff](https://github.com/owner/repo/compare/bbbbbbb..aaaaaaa)) · artifact [`reg`](https://github.com/owner/repo/actions/runs/1/artifacts/2) · pass 1 · change 1 · new 1 · delete 1</sub>',
+      ),
+    body,
+  );
+  assert.ok(!body.includes('img.shields.io'));
+  assert.ok(!body.includes('ArtifactName'));
+  assert.ok(isRegActionComment({ artifactName: 'reg', body }));
+  assert.ok(!isRegActionComment({ artifactName: 'other', body }));
+});
+
+test('table format with no changes is the summary line and the footer', () => {
+  const body = createCommentWithTarget({
+    ...input('table'),
+    result: { passedItems: ['images/a.png', 'images/b.png'], failedItems: [], newItems: [], deletedItems: [] },
+  } as CreateCommentWithTargetInput);
+
+  assert.ok(body.startsWith('**Visual diff:** no changes · 2 unchanged\n\n\n---\n'), body);
+});
+
+test('table format trims the screenshots, not the footer, past the size limit', () => {
+  const failedItems = Array.from({ length: 2000 }, (_, i) => `images/changed-${i}.png`);
+  const body = createCommentWithTarget({
+    ...input('table'),
+    result: { passedItems: [], failedItems, newItems: [], deletedItems: [] },
+  } as CreateCommentWithTargetInput);
+
+  assert.ok(new Blob([body]).size <= 60 * 1024);
+  assert.ok(body.includes('report is omitted'));
+  assert.ok(isRegActionComment({ artifactName: 'reg', body }));
 });
