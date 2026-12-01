@@ -51,7 +51,11 @@ const itemsTable = ({
   baseUrl: string;
   commentReportDiff: boolean;
 }): string => {
-  const image = (alt: string, dir: string, filename: string) => `![${alt}](${baseUrl}${dir}/${filename}?raw=true)`;
+  // A fixed width on every image keeps a pair the same size: with markdown images
+  // GitHub's auto table layout sizes each column by whichever image loads first.
+  const width = commentReportDiff ? 260 : 400;
+  const image = (alt: string, dir: string, filename: string) =>
+    `<img alt="${alt}" src="${baseUrl}${dir}/${filename}?raw=true" width="${width}">`;
   const items = [
     ...result.failedItems.map(item => {
       const base = basename(item);

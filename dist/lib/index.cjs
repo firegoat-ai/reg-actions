@@ -130873,7 +130873,8 @@ var itemsTable = ({
   baseUrl,
   commentReportDiff
 }) => {
-  const image = (alt, dir2, filename) => `![${alt}](${baseUrl}${dir2}/${filename}?raw=true)`;
+  const width = commentReportDiff ? 260 : 400;
+  const image = (alt, dir2, filename) => `<img alt="${alt}" src="${baseUrl}${dir2}/${filename}?raw=true" width="${width}">`;
   const items = [
     ...result.failedItems.map((item) => {
       const base = (0, import_path3.basename)(item);
