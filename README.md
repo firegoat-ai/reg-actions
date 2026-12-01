@@ -6,6 +6,9 @@
 
 ---
 
+> [!NOTE]
+> This fork (firegoat-ai/reg-actions) commits the build, so `uses: firegoat-ai/reg-actions@main` runs the root `action.yml`, which points at `dist/lib/index.cjs`. With every `src` change, run `pnpm i --frozen-lockfile && pnpm package` and commit `dist/` and `action.yml` together with the source.
+
 > [!WARNING]  
 > v1 and v2 are deprecated. Please use v3.
 
