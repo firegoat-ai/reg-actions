@@ -26,8 +26,9 @@ const overlaps = (a: Box, b: Box, margin: number): boolean =>
   a.x0 - margin <= b.x1 && b.x0 - margin <= a.x1 && a.y0 - margin <= b.y1 && b.y0 - margin <= a.y1;
 
 export const changedRegions = (expected: PNG, actual: PNG): Box[] => {
-  const width = actual.width;
-  const height = actual.height;
+  // Both images' extent: a region only one of them covers is a change.
+  const width = Math.max(expected.width, actual.width);
+  const height = Math.max(expected.height, actual.height);
   const cols = Math.ceil(width / CELL_SIZE);
   const rows = Math.ceil(height / CELL_SIZE);
   const cells = new Map<number, Box>();
@@ -122,13 +123,15 @@ export const drawBoxes = (image: PNG, boxes: Box[]): void => {
 
 export const isPng = (buffer: Buffer): boolean => buffer.subarray(0, 8).equals(PNG_SIGNATURE);
 
+// Outlines the changed regions on the expected (before) image, in place; the
+// actual (after) image is only read, so it stays as the PR renders it.
 export const highlightChanges = (expectedPath: string, actualPath: string): number | null => {
   const expectedBuffer = readFileSync(expectedPath);
   const actualBuffer = readFileSync(actualPath);
   if (!isPng(expectedBuffer) || !isPng(actualBuffer)) return null;
-  const actual = PNG.sync.read(actualBuffer);
-  const boxes = changedRegions(PNG.sync.read(expectedBuffer), actual);
-  drawBoxes(actual, boxes);
-  writeFileSync(actualPath, PNG.sync.write(actual));
+  const expected = PNG.sync.read(expectedBuffer);
+  const boxes = changedRegions(expected, PNG.sync.read(actualBuffer));
+  drawBoxes(expected, boxes);
+  writeFileSync(expectedPath, PNG.sync.write(expected));
   return boxes.length;
 };

@@ -131160,8 +131160,8 @@ var pixelDiffers = (expected, actual, x, y) => {
 };
 var overlaps = (a, b, margin) => a.x0 - margin <= b.x1 && b.x0 - margin <= a.x1 && a.y0 - margin <= b.y1 && b.y0 - margin <= a.y1;
 var changedRegions = (expected, actual) => {
-  const width = actual.width;
-  const height = actual.height;
+  const width = Math.max(expected.width, actual.width);
+  const height = Math.max(expected.height, actual.height);
   const cols = Math.ceil(width / CELL_SIZE);
   const rows = Math.ceil(height / CELL_SIZE);
   const cells = /* @__PURE__ */ new Map();
@@ -131254,10 +131254,10 @@ var highlightChanges = (expectedPath, actualPath) => {
   const expectedBuffer = (0, import_fs4.readFileSync)(expectedPath);
   const actualBuffer = (0, import_fs4.readFileSync)(actualPath);
   if (!isPng(expectedBuffer) || !isPng(actualBuffer)) return null;
-  const actual = import_pngjs.PNG.sync.read(actualBuffer);
-  const boxes = changedRegions(import_pngjs.PNG.sync.read(expectedBuffer), actual);
-  drawBoxes(actual, boxes);
-  (0, import_fs4.writeFileSync)(actualPath, import_pngjs.PNG.sync.write(actual));
+  const expected = import_pngjs.PNG.sync.read(expectedBuffer);
+  const boxes = changedRegions(expected, import_pngjs.PNG.sync.read(actualBuffer));
+  drawBoxes(expected, boxes);
+  (0, import_fs4.writeFileSync)(expectedPath, import_pngjs.PNG.sync.write(expected));
   return boxes.length;
 };
 
@@ -131306,8 +131306,8 @@ var copyImages = async (result, temp, dest) => {
     for (const item of result.failedItems) {
       const name = path8.basename(item);
       const boxes = highlightChanges(
-        path8.join(workspace(), EXPECTED_DIR_NAME, item),
-        `${temp}/${dest}/actual/${name}`
+        `${temp}/${dest}/expected/${name}`,
+        path8.join(workspace(), ACTUAL_DIR_NAME, item)
       );
       log.info(
         boxes === null ? `Not a PNG, changes not highlighted: ${name}` : `Highlighted ${boxes} changed regions: ${name}`
