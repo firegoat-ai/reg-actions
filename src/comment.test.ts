@@ -40,19 +40,19 @@ test('table format renders a heading and a before | after table per changed, new
 
 | before | after |
 |--|--|
-| ![Expected](${baseUrl}expected/changed.png?raw=true) | ![Actual](${baseUrl}actual/changed.png?raw=true) |
+| <img alt="Expected" src="${baseUrl}expected/changed.png?raw=true" width="400"> | <img alt="Actual" src="${baseUrl}actual/changed.png?raw=true" width="400"> |
 
 #### \`new.png\`
 
 | before | after |
 |--|--|
-|  | ![NewItem](${baseUrl}actual/new.png?raw=true) |
+|  | <img alt="NewItem" src="${baseUrl}actual/new.png?raw=true" width="400"> |
 
 #### \`deleted.png\`
 
 | before | after |
 |--|--|
-| ![DeleteItem](${baseUrl}expected/deleted.png?raw=true) |  |
+| <img alt="DeleteItem" src="${baseUrl}expected/deleted.png?raw=true" width="400"> |  |
 `),
     body,
   );
@@ -69,19 +69,19 @@ test('table format with comment-report-diff adds a diff column', () => {
 
 | before | after | diff |
 |--|--|--|
-| ![Expected](${baseUrl}expected/changed.png?raw=true) | ![Actual](${baseUrl}actual/changed.png?raw=true) | ![Difference](${baseUrl}diff/changed.webp?raw=true) |
+| <img alt="Expected" src="${baseUrl}expected/changed.png?raw=true" width="260"> | <img alt="Actual" src="${baseUrl}actual/changed.png?raw=true" width="260"> | <img alt="Difference" src="${baseUrl}diff/changed.webp?raw=true" width="260"> |
 
 #### \`new.png\`
 
 | before | after | diff |
 |--|--|--|
-|  | ![NewItem](${baseUrl}actual/new.png?raw=true) |  |
+|  | <img alt="NewItem" src="${baseUrl}actual/new.png?raw=true" width="260"> |  |
 
 #### \`deleted.png\`
 
 | before | after | diff |
 |--|--|--|
-| ![DeleteItem](${baseUrl}expected/deleted.png?raw=true) |  |  |
+| <img alt="DeleteItem" src="${baseUrl}expected/deleted.png?raw=true" width="260"> |  |  |
 `),
     body,
   );
