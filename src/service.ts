@@ -14,6 +14,7 @@ import { createCommentWithTarget, createCommentWithoutTarget, createResolvedComm
 import * as constants from './constants';
 import { workspace } from './path';
 import { pushImages } from './push';
+import { diffSize } from './highlight';
 import { targetDir } from './helper';
 
 type DownloadClient = {
@@ -236,11 +237,22 @@ export const run = async ({
     }
   }
 
+  const diffSizes = Object.fromEntries(
+    result.failedItems.map(item => [
+      item,
+      diffSize(
+        path.join(workspace(), constants.EXPECTED_DIR_NAME, item),
+        path.join(workspace(), constants.ACTUAL_DIR_NAME, item),
+      ),
+    ]),
+  );
+
   const comment = createCommentWithTarget({
     event,
     runId,
     sha,
     targetRun,
+    diffSizes,
     date,
     result,
     artifactName: config.artifactName,

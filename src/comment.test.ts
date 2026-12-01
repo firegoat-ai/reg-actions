@@ -27,6 +27,7 @@ const input = (
     disableBranch: false,
     commentReportFormat,
     commentReportDiff,
+    diffSizes: { 'images/changed.png': { pixels: 40, total: 1000 } },
     artifactId: 2,
   }) as CreateCommentWithTargetInput;
 
@@ -36,19 +37,19 @@ test('table format renders a heading and a before | after table per changed, new
   assert.ok(
     body.startsWith(`**Visual diff:** 1 changed · 1 new · 1 deleted · 1 unchanged
 
-#### images · changed
+#### images · changed · 4.0% of pixels (40 px)
 
 | before | after |
 |--|--|
 | <img alt="Expected" src="${baseUrl}expected/images/changed.png?raw=true" width="400"> | <img alt="Actual" src="${baseUrl}actual/images/changed.png?raw=true" width="400"> |
 
-#### images · new
+#### images · new · new
 
 | before | after |
 |--|--|
 |  | <img alt="NewItem" src="${baseUrl}actual/images/new.png?raw=true" width="400"> |
 
-#### images · deleted
+#### images · deleted · deleted
 
 | before | after |
 |--|--|
@@ -65,19 +66,19 @@ test('table format with comment-report-diff adds a diff column', () => {
   const body = createCommentWithTarget(input('table', true));
 
   assert.ok(
-    body.includes(`#### images · changed
+    body.includes(`#### images · changed · 4.0% of pixels (40 px)
 
 | before | after | diff |
 |--|--|--|
 | <img alt="Expected" src="${baseUrl}expected/images/changed.png?raw=true" width="260"> | <img alt="Actual" src="${baseUrl}actual/images/changed.png?raw=true" width="260"> | <img alt="Difference" src="${baseUrl}diff/images/changed.webp?raw=true" width="260"> |
 
-#### images · new
+#### images · new · new
 
 | before | after | diff |
 |--|--|--|
 |  | <img alt="NewItem" src="${baseUrl}actual/images/new.png?raw=true" width="260"> |  |
 
-#### images · deleted
+#### images · deleted · deleted
 
 | before | after | diff |
 |--|--|--|
@@ -122,13 +123,18 @@ test('table format with no changes is the summary line and the footer', () => {
 
 test('table format trims the screenshots, not the footer, past the size limit', () => {
   const failedItems = Array.from({ length: 2000 }, (_, i) => `images/changed-${i}.png`);
+  const diffSizes = Object.fromEntries(failedItems.map((item, i) => [item, { pixels: i + 1, total: 10000 }]));
   const body = createCommentWithTarget({
     ...input('table'),
     result: { passedItems: [], failedItems, newItems: [], deletedItems: [] },
+    diffSizes,
   } as CreateCommentWithTargetInput);
 
   assert.ok(new Blob([body]).size <= 60 * 1024);
-  assert.ok(body.includes('report is omitted'));
+  assert.match(body, /⚠️ \d+ more items omitted/);
+  assert.ok(body.includes('#### images · changed-1999 ·'), 'largest diff kept');
+  assert.ok(!body.includes('changed-0.png'), 'smallest diff dropped');
+  assert.equal(body.split('<details>').length, body.split('</details>').length, 'no unclosed <details>');
   assert.ok(isRegActionComment({ artifactName: 'reg', body }));
 });
 
@@ -143,9 +149,32 @@ test('stories sharing a file name keep their own path, URL and heading', () => {
     },
   } as CreateCommentWithTargetInput);
 
-  assert.ok(body.includes('#### Pages/Friction · List\n'), body);
-  assert.ok(body.includes('#### Pages/Insights · List\n'), body);
-  assert.ok(body.includes('#### Root\n'), body);
+  assert.ok(body.includes('#### Pages/Friction · List · diff size not measured\n'), body);
+  assert.ok(body.includes('#### Pages/Insights · List · diff size not measured\n'), body);
+  assert.ok(body.includes('#### Root · new\n'), body);
   assert.ok(body.includes(`src="${baseUrl}expected/Pages/Friction/List.png?raw=true"`), body);
   assert.ok(body.includes(`src="${baseUrl}actual/Pages/Insights/List.png?raw=true"`), body);
+});
+
+test('table format opens the largest diff and collapses the rest, largest first', () => {
+  const body = createCommentWithTarget({
+    ...input('table'),
+    result: {
+      passedItems: [],
+      failedItems: ['A/small.png', 'A/big.png', 'A/mid.png'],
+      newItems: ['A/n1.png', 'A/n2.png'],
+      deletedItems: ['A/d1.png'],
+    },
+    diffSizes: {
+      'A/small.png': { pixels: 10, total: 100000 },
+      'A/big.png': { pixels: 3200, total: 100000 },
+      'A/mid.png': { pixels: 1240, total: 100000 },
+    },
+  } as CreateCommentWithTargetInput);
+
+  const order = ['#### A · big · 3.2% of pixels (3,200 px)', '<details><summary>2 more changed (largest first)</summary>', '#### A · mid · 1.2% of pixels (1,240 px)', '#### A · small · <0.1% of pixels (10 px)', '#### A · n1 · new', '<details><summary>1 more new</summary>', '#### A · n2 · new', '#### A · d1 · deleted'];
+  const positions = order.map(text => body.indexOf(text));
+  assert.ok(positions.every(p => p >= 0), body);
+  assert.deepEqual([...positions].sort((a, b) => a - b), positions, body);
+  assert.ok(!body.includes('more deleted'), body);
 });

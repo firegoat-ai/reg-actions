@@ -130877,38 +130877,55 @@ var itemLabel = (item) => {
   const { dir: dir2, name } = import_path3.posix.parse(item);
   return dir2 ? `${dir2} \xB7 ${name}` : name;
 };
-var itemsTable = ({
+var tableGroups = ({
   result,
   baseUrl,
-  commentReportDiff
+  commentReportDiff,
+  diffSizes
 }) => {
   const width = commentReportDiff ? 260 : 400;
   const image = (alt, dir2, filename) => `<img alt="${alt}" src="${baseUrl}${dir2}/${filename}?raw=true" width="${width}">`;
-  const items = [
-    ...result.failedItems.map((item) => {
-      return {
-        label: itemLabel(item),
-        before: image("Expected", "expected", urlPath(item)),
-        after: image("Actual", "actual", urlPath(item)),
-        diff: image("Difference", "diff", diffPath(item))
-      };
-    }),
-    ...result.newItems.map((item) => {
-      return { label: itemLabel(item), before: "", after: image("NewItem", "actual", urlPath(item)), diff: "" };
-    }),
-    ...result.deletedItems.map((item) => {
-      return { label: itemLabel(item), before: image("DeleteItem", "expected", urlPath(item)), after: "", diff: "" };
-    })
+  const pixels = (item) => diffSizes[item]?.pixels ?? -1;
+  const sizeLabel = (item) => {
+    const size = diffSizes[item];
+    if (!size) return " \xB7 diff size not measured";
+    const share = size.pixels / size.total * 100;
+    return ` \xB7 ${share < 0.1 ? "<0.1" : share.toFixed(1)}% of pixels (${size.pixels.toLocaleString("en-US")} px)`;
+  };
+  const changed = [...result.failedItems].sort((a, b) => pixels(b) - pixels(a) || a.localeCompare(b)).map((item) => ({
+    label: itemLabel(item) + sizeLabel(item),
+    before: image("Expected", "expected", urlPath(item)),
+    after: image("Actual", "actual", urlPath(item)),
+    diff: image("Difference", "diff", diffPath(item))
+  }));
+  const added = [...result.newItems].sort().map((item) => ({ label: `${itemLabel(item)} \xB7 new`, before: "", after: image("NewItem", "actual", urlPath(item)), diff: "" }));
+  const deleted = [...result.deletedItems].sort().map((item) => ({
+    label: `${itemLabel(item)} \xB7 deleted`,
+    before: image("DeleteItem", "expected", urlPath(item)),
+    after: "",
+    diff: ""
+  }));
+  return [
+    { shown: changed.slice(0, 1), hidden: changed.slice(1), more: "more changed (largest first)" },
+    { shown: added.slice(0, 1), hidden: added.slice(1), more: "more new" },
+    { shown: deleted.slice(0, 1), hidden: deleted.slice(1), more: "more deleted" }
   ];
+};
+var renderTable = (groups, commentReportDiff) => {
   const header = commentReportDiff ? "| before | after | diff |\n|--|--|--|" : "| before | after |\n|--|--|";
-  return `${items.map(
-    ({ label, before, after, diff }) => `
+  const block = ({ label, before, after, diff }) => `
 #### ${label}
 
 ${header}
 | ${before} | ${after} |${commentReportDiff ? ` ${diff} |` : ""}
-`
-  ).join("")}`;
+`;
+  return groups.map(
+    ({ shown, hidden, more }) => shown.map(block).join("") + (hidden.length === 0 ? "" : `
+<details><summary>${hidden.length} ${more}</summary>
+${hidden.map(block).join("")}
+</details>
+`)
+  ).join("");
 };
 var createBaseUrl = ({
   owner,
@@ -131030,14 +131047,15 @@ var createCommentWithTarget = ({
   customReportPage,
   disableBranch,
   commentReportFormat,
-  commentReportDiff
+  commentReportDiff,
+  diffSizes
 }) => {
   const [owner, repoName] = event.repository.full_name.split("/");
   const targetHash = targetRun.head_sha;
   const currentHashShort = currentHash.slice(0, 7);
   const targetHashShort = targetHash.slice(0, 7);
   const baseUrl = createBaseUrl({ owner, repoName, branch: regBranch, runId, artifactName, date });
-  const report = result.failedItems.length === 0 && result.newItems.length === 0 && result.deletedItems.length === 0 || disableBranch ? "" : commentReportFormat === "table" ? itemsTable({ result, baseUrl, commentReportDiff }) : `   
+  const report = result.failedItems.length === 0 && result.newItems.length === 0 && result.deletedItems.length === 0 || disableBranch ? "" : commentReportFormat === "table" ? "" : `   
 <details>
 <summary>\u{1F4DD} Report</summary>
 ${differences({ result, baseUrl, commentReportFormat })}
@@ -131061,16 +131079,21 @@ Check out the report [here](${customReportPage}).` : "";
 
 ${commentMarker(artifactName)}
 `;
-    const lines = `${summary2}
-${report}`.split("\n");
-    const omitted = `
+    const groups = disableBranch ? [] : tableGroups({ result, baseUrl, commentReportDiff, diffSizes });
+    const omittedNote = (count) => count === 0 ? "" : `
 
-\u26A0\uFE0F report is omitted because comment body size limitation exceeded. Please check report in artifact.`;
-    if (new Blob([lines.join("\n") + footer]).size <= 60 * 1024) return lines.join("\n") + footer;
-    while (new Blob([lines.join("\n") + omitted + footer]).size > 60 * 1024) {
-      lines.pop();
+\u26A0\uFE0F ${count} more item${count === 1 ? "" : "s"} omitted: the comment hit GitHub's size limit. See the artifact for every image.`;
+    let omitted = 0;
+    const body2 = () => `${summary2}
+${renderTable(groups, commentReportDiff)}${omittedNote(omitted)}${footer}`;
+    while (new Blob([body2()]).size > 60 * 1024) {
+      const group = [...groups].reverse().find((g) => g.hidden.length > 0) ?? [...groups].reverse().find((g) => g.shown.length > 0);
+      if (!group) break;
+      if (group.hidden.length > 0) group.hidden.pop();
+      else group.shown.pop();
+      omitted++;
     }
-    return lines.join("\n") + omitted + footer;
+    return body2();
   }
   const successOrFailMessage = isSuccess(result) ? `${badge(result)}
 
@@ -131252,6 +131275,22 @@ var drawBoxes = (image, boxes) => {
       }
     }
   }
+};
+var diffSize = (expectedPath, actualPath) => {
+  const expectedBuffer = (0, import_fs4.readFileSync)(expectedPath);
+  const actualBuffer = (0, import_fs4.readFileSync)(actualPath);
+  if (!isPng(expectedBuffer) || !isPng(actualBuffer)) return null;
+  const expected = import_pngjs.PNG.sync.read(expectedBuffer);
+  const actual = import_pngjs.PNG.sync.read(actualBuffer);
+  const width = Math.max(expected.width, actual.width);
+  const height = Math.max(expected.height, actual.height);
+  let pixels = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixelDiffers(expected, actual, x, y)) pixels++;
+    }
+  }
+  return { pixels, total: width * height };
 };
 var isPng = (buffer) => buffer.subarray(0, 8).equals(PNG_SIGNATURE);
 var highlightChanges = (expectedPath, actualPath) => {
@@ -131557,11 +131596,21 @@ var run2 = async ({
       });
     }
   }
+  const diffSizes = Object.fromEntries(
+    result.failedItems.map((item) => [
+      item,
+      diffSize(
+        path9.join(workspace(), EXPECTED_DIR_NAME, item),
+        path9.join(workspace(), ACTUAL_DIR_NAME, item)
+      )
+    ])
+  );
   const comment = createCommentWithTarget({
     event,
     runId,
     sha,
     targetRun,
+    diffSizes,
     date,
     result,
     artifactName: config.artifactName,

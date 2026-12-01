@@ -5,7 +5,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { PNG } from 'pngjs';
 
-import { changedRegions, highlightChanges } from './highlight';
+import { changedRegions, diffSize, highlightChanges } from './highlight';
 
 const blank = (width: number, height: number): PNG => {
   const png = new PNG({ width, height });
@@ -80,4 +80,13 @@ test('non-PNG files are left untouched', () => {
   assert.equal(highlightChanges(join(dir, 'expected.jpg'), join(dir, 'actual.jpg')), null);
   assert.equal(readFileSync(join(dir, 'expected.jpg'), 'utf8'), 'not a png');
   assert.equal(readFileSync(join(dir, 'actual.jpg'), 'utf8'), 'not a png either');
+});
+
+test('diffSize counts changed pixels over both images', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'reg-diffsize-'));
+  const actual = blank(10, 12);
+  paint(actual, 0, 0, 1, 1);
+  writeFileSync(join(dir, 'expected.png'), PNG.sync.write(blank(10, 10)));
+  writeFileSync(join(dir, 'actual.png'), PNG.sync.write(actual));
+  assert.deepEqual(diffSize(join(dir, 'expected.png'), join(dir, 'actual.png')), { pixels: 4 + 20, total: 120 });
 });
