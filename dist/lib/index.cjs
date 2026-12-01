@@ -130168,6 +130168,13 @@ var checkout = async (branch, orphan, options = {}) => {
 var add = async (options = {}) => {
   return capture("git", ["add", "-A", "."], options);
 };
+var hasStagedChanges = async (options = {}) => {
+  const res = await capture("git", ["diff", "--cached", "--quiet"], { ...options, ignoreReturnCode: true });
+  if (res.code !== 0 && res.code !== 1) {
+    throw new Error(`Command 'git diff --cached --quiet' failed: ${JSON.stringify(res)}`);
+  }
+  return res.code === 1;
+};
 var commit = async (message, options = {}) => {
   return capture("git", ["commit", "-m", message], options);
 };
@@ -131354,6 +131361,10 @@ var pushImages = async (input) => {
   await (0, import_io.mkdirP)(path8.resolve(REPO_TEMP, destDir));
   await copyImages(input.result, REPO_TEMP, destDir);
   await add(execOptions);
+  if (!await hasStagedChanges(execOptions)) {
+    log.info(`${config.branch} already up to date`);
+    return;
+  }
   const message = `Update ${input.branch} to output generated at runId:${input.runId}`;
   await commit(message, execOptions);
   log.info(`Pushing`);

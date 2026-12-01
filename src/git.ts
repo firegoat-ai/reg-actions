@@ -83,6 +83,14 @@ export const add = async (options: ExecOptions = {}): Promise<ExecResult> => {
   return capture('git', ['add', '-A', '.'], options);
 };
 
+export const hasStagedChanges = async (options: ExecOptions = {}): Promise<boolean> => {
+  const res = await capture('git', ['diff', '--cached', '--quiet'], { ...options, ignoreReturnCode: true });
+  if (res.code !== 0 && res.code !== 1) {
+    throw new Error(`Command 'git diff --cached --quiet' failed: ${JSON.stringify(res)}`);
+  }
+  return res.code === 1;
+};
+
 export const commit = async (message: string, options: ExecOptions = {}): Promise<ExecResult> => {
   return capture('git', ['commit', '-m', message], options);
 };

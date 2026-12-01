@@ -38,6 +38,7 @@ import {
   configureName,
   fetchOrigin,
   hasBranch,
+  hasStagedChanges,
   push,
   rebase,
 } from './git';
@@ -250,6 +251,11 @@ export const pushImages = async (input: PushImagesInput) => {
   await copyImages(input.result, REPO_TEMP, destDir);
 
   await add(execOptions);
+
+  if (!(await hasStagedChanges(execOptions))) {
+    log.info(`${config.branch} already up to date`);
+    return;
+  }
 
   const message = `Update ${input.branch} to output generated at runId:${input.runId}`;
   await commit(message, execOptions);

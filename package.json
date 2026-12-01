@@ -12,7 +12,7 @@
     "package:main": "esbuild src/main.ts --bundle --platform=node --format=cjs --outfile=dist/lib/index.cjs",
     "package:action": "sed 's#main: \"lib/index.cjs\"#main: \"dist/lib/index.cjs\"#' dist/action.yml > action.yml",
     "package": "npm run package:entry && npm run package:worker && npm run package:main && npm run package:wasm && npm run package:action",
-    "test": "esbuild src/comment.test.ts src/highlight.test.ts --bundle --platform=node --format=cjs --outdir=lib/test --out-extension:.js=.cjs && node --test lib/test/*.cjs"
+    "test": "esbuild src/comment.test.ts src/highlight.test.ts src/git.test.ts --bundle --platform=node --format=cjs --outdir=lib/test --out-extension:.js=.cjs && node --test lib/test/*.cjs"
   },
   "repository": {
     "type": "git",
