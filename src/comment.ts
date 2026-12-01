@@ -16,6 +16,7 @@ export type CreateCommentWithTargetInput = {
   customReportPage: string | null;
   disableBranch: boolean;
   commentReportFormat: 'raw' | 'summarized' | 'table';
+  commentReportDiff: boolean;
   artifactId?: number;
 };
 
@@ -41,35 +42,50 @@ const badge = (result: CompareOutput) => {
   return '![success](https://img.shields.io/badge/%E2%9C%94%20reg-passed-green)';
 };
 
-const itemsTable = ({ result, baseUrl }: { result: CompareOutput; baseUrl: string }): string => {
+const itemsTable = ({
+  result,
+  baseUrl,
+  commentReportDiff,
+}: {
+  result: CompareOutput;
+  baseUrl: string;
+  commentReportDiff: boolean;
+}): string => {
   const image = (alt: string, dir: string, filename: string) => `![${alt}](${baseUrl}${dir}/${filename}?raw=true)`;
-  const rows = [
+  const items = [
     ...result.failedItems.map(item => {
       const base = basename(item);
       const filename = encodeURIComponent(base);
       const diffName = encodeURIComponent(`${parse(base).name}.webp`);
-      return `| \`${base}\` | ${image('Expected', 'expected', filename)} | ${image('Actual', 'actual', filename)} | ${image(
-        'Difference',
-        'diff',
-        diffName,
-      )} |`;
+      return {
+        base,
+        before: image('Expected', 'expected', filename),
+        after: image('Actual', 'actual', filename),
+        diff: image('Difference', 'diff', diffName),
+      };
     }),
     ...result.newItems.map(item => {
       const base = basename(item);
-      return `| \`${base}\` |  | ${image('NewItem', 'actual', encodeURIComponent(base))} |  |`;
+      return { base, before: '', after: image('NewItem', 'actual', encodeURIComponent(base)), diff: '' };
     }),
     ...result.deletedItems.map(item => {
       const base = basename(item);
-      return `| \`${base}\` | ${image('DeleteItem', 'expected', encodeURIComponent(base))} |  |  |`;
+      return { base, before: image('DeleteItem', 'expected', encodeURIComponent(base)), after: '', diff: '' };
     }),
   ];
+  const header = commentReportDiff ? '| before | after | diff |\n|--|--|--|' : '| before | after |\n|--|--|';
   return `   
 ### 📝 Report
+${items
+  .map(
+    ({ base, before, after, diff }) => `
+#### \`${base}\`
 
-| name | before | after | diff |
-|--|--|--|--|
-${rows.join('\n')}
-`;
+${header}
+| ${before} | ${after} |${commentReportDiff ? ` ${diff} |` : ''}
+`,
+  )
+  .join('')}`;
 };
 
 const createBaseUrl = ({
@@ -225,6 +241,7 @@ export const createCommentWithTarget = ({
   customReportPage,
   disableBranch,
   commentReportFormat,
+  commentReportDiff,
 }: CreateCommentWithTargetInput): string => {
   const [owner, repoName] = event.repository.full_name.split('/');
   const targetHash = targetRun.head_sha;
@@ -237,7 +254,7 @@ export const createCommentWithTarget = ({
     disableBranch
       ? ''
       : commentReportFormat === 'table'
-        ? itemsTable({ result, baseUrl })
+        ? itemsTable({ result, baseUrl, commentReportDiff })
         : `   
 <details>
 <summary>📝 Report</summary>

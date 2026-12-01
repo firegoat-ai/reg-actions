@@ -44,6 +44,9 @@ inputs:
   comment-report-format:
     description: "The option how to render changed file in comment. `raw`, `summarized` or `table`. `raw` by default."
     required: false
+  comment-report-diff:
+    description: "Add a `diff` column to each item's table when `comment-report-format` is `table`. false by default."
+    required: false
   outdated-comment-action:
     description: "The option to handle outdated comments. Options: 'none' (default), 'minimize' (collapse old comments), 'update' (edit existing comment in place - sticky comment)."
     required: false

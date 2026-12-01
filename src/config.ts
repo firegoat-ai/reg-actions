@@ -17,6 +17,7 @@ export interface Config {
   customReportPage: string | null;
   reportFilePath: string | null;
   commentReportFormat: 'raw' | 'summarized' | 'table';
+  commentReportDiff: boolean;
   outdatedCommentAction: 'none' | 'minimize' | 'update';
   retentionDays: number;
   commentMode: 'always' | 'changes' | 'never';
@@ -157,6 +158,7 @@ export const getConfig = (): Config => {
     customReportPage,
     reportFilePath,
     commentReportFormat,
+    commentReportDiff: getBoolInput('comment-report-diff'),
     outdatedCommentAction,
     retentionDays,
     commentMode,

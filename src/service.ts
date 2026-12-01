@@ -249,6 +249,7 @@ export const run = async ({
     customReportPage: config.customReportPage,
     disableBranch: config.disableBranch,
     commentReportFormat: config.commentReportFormat,
+    commentReportDiff: config.commentReportDiff,
   });
 
   const shouldPostNewComment =
