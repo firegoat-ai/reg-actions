@@ -121,6 +121,24 @@ export const drawBoxes = (image: PNG, boxes: Box[]): void => {
   }
 };
 
+// Changed pixels over both images' extent, the same comparison the red boxes use.
+export const diffSize = (expectedPath: string, actualPath: string): { pixels: number; total: number } | null => {
+  const expectedBuffer = readFileSync(expectedPath);
+  const actualBuffer = readFileSync(actualPath);
+  if (!isPng(expectedBuffer) || !isPng(actualBuffer)) return null;
+  const expected = PNG.sync.read(expectedBuffer);
+  const actual = PNG.sync.read(actualBuffer);
+  const width = Math.max(expected.width, actual.width);
+  const height = Math.max(expected.height, actual.height);
+  let pixels = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (pixelDiffers(expected, actual, x, y)) pixels++;
+    }
+  }
+  return { pixels, total: width * height };
+};
+
 export const isPng = (buffer: Buffer): boolean => buffer.subarray(0, 8).equals(PNG_SIGNATURE);
 
 // Outlines the changed regions on the expected (before) image, in place; the

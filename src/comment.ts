@@ -17,6 +17,8 @@ export type CreateCommentWithTargetInput = {
   disableBranch: boolean;
   commentReportFormat: 'raw' | 'summarized' | 'table';
   commentReportDiff: boolean;
+  // Changed pixels per failed item (null: not a PNG); orders the table format.
+  diffSizes: Record<string, DiffSize | null>;
   artifactId?: number;
 };
 
@@ -55,47 +57,82 @@ const itemLabel = (item: string) => {
   return dir ? `${dir} · ${name}` : name;
 };
 
-const itemsTable = ({
+export type DiffSize = { pixels: number; total: number };
+
+type TableItem = { label: string; before: string; after: string; diff: string };
+type TableGroup = { shown: TableItem[]; hidden: TableItem[]; more: string };
+
+// The changed items, largest diff first: only the largest is open, the rest sit
+// in one collapsed block. New and deleted items keep their own sections, the
+// first open and any others collapsed the same way.
+const tableGroups = ({
   result,
   baseUrl,
   commentReportDiff,
+  diffSizes,
 }: {
   result: CompareOutput;
   baseUrl: string;
   commentReportDiff: boolean;
-}): string => {
+  diffSizes: Record<string, DiffSize | null>;
+}): TableGroup[] => {
   // A fixed width on every image keeps a pair the same size: with markdown images
   // GitHub's auto table layout sizes each column by whichever image loads first.
   const width = commentReportDiff ? 260 : 400;
   const image = (alt: string, dir: string, filename: string) =>
     `<img alt="${alt}" src="${baseUrl}${dir}/${filename}?raw=true" width="${width}">`;
-  const items = [
-    ...result.failedItems.map(item => {
-      return {
-        label: itemLabel(item),
-        before: image('Expected', 'expected', urlPath(item)),
-        after: image('Actual', 'actual', urlPath(item)),
-        diff: image('Difference', 'diff', diffPath(item)),
-      };
-    }),
-    ...result.newItems.map(item => {
-      return { label: itemLabel(item), before: '', after: image('NewItem', 'actual', urlPath(item)), diff: '' };
-    }),
-    ...result.deletedItems.map(item => {
-      return { label: itemLabel(item), before: image('DeleteItem', 'expected', urlPath(item)), after: '', diff: '' };
-    }),
+  const pixels = (item: string) => diffSizes[item]?.pixels ?? -1;
+  const sizeLabel = (item: string) => {
+    const size = diffSizes[item];
+    if (!size) return ' · diff size not measured';
+    const share = (size.pixels / size.total) * 100;
+    return ` · ${share < 0.1 ? '<0.1' : share.toFixed(1)}% of pixels (${size.pixels.toLocaleString('en-US')} px)`;
+  };
+  const changed = [...result.failedItems]
+    .sort((a, b) => pixels(b) - pixels(a) || a.localeCompare(b))
+    .map(item => ({
+      label: itemLabel(item) + sizeLabel(item),
+      before: image('Expected', 'expected', urlPath(item)),
+      after: image('Actual', 'actual', urlPath(item)),
+      diff: image('Difference', 'diff', diffPath(item)),
+    }));
+  const added = [...result.newItems]
+    .sort()
+    .map(item => ({ label: `${itemLabel(item)} · new`, before: '', after: image('NewItem', 'actual', urlPath(item)), diff: '' }));
+  const deleted = [...result.deletedItems].sort().map(item => ({
+    label: `${itemLabel(item)} · deleted`,
+    before: image('DeleteItem', 'expected', urlPath(item)),
+    after: '',
+    diff: '',
+  }));
+  return [
+    { shown: changed.slice(0, 1), hidden: changed.slice(1), more: 'more changed (largest first)' },
+    { shown: added.slice(0, 1), hidden: added.slice(1), more: 'more new' },
+    { shown: deleted.slice(0, 1), hidden: deleted.slice(1), more: 'more deleted' },
   ];
+};
+
+const renderTable = (groups: TableGroup[], commentReportDiff: boolean): string => {
   const header = commentReportDiff ? '| before | after | diff |\n|--|--|--|' : '| before | after |\n|--|--|';
-  return `${items
-  .map(
-    ({ label, before, after, diff }) => `
+  const block = ({ label, before, after, diff }: TableItem) => `
 #### ${label}
 
 ${header}
 | ${before} | ${after} |${commentReportDiff ? ` ${diff} |` : ''}
-`,
-  )
-  .join('')}`;
+`;
+  return groups
+    .map(
+      ({ shown, hidden, more }) =>
+        shown.map(block).join('') +
+        (hidden.length === 0
+          ? ''
+          : `
+<details><summary>${hidden.length} ${more}</summary>
+${hidden.map(block).join('')}
+</details>
+`),
+    )
+    .join('');
 };
 
 const createBaseUrl = ({
@@ -252,6 +289,7 @@ export const createCommentWithTarget = ({
   disableBranch,
   commentReportFormat,
   commentReportDiff,
+  diffSizes,
 }: CreateCommentWithTargetInput): string => {
   const [owner, repoName] = event.repository.full_name.split('/');
   const targetHash = targetRun.head_sha;
@@ -264,7 +302,7 @@ export const createCommentWithTarget = ({
     disableBranch
       ? ''
       : commentReportFormat === 'table'
-        ? itemsTable({ result, baseUrl, commentReportDiff })
+        ? ''
         : `   
 <details>
 <summary>📝 Report</summary>
@@ -298,17 +336,25 @@ Check out the report [here](${customReportPage}).`
 
 ${commentMarker(artifactName)}
 `;
-    // comment body size limitation is 64KiB; trim the screenshots, never the footer.
-    const lines = `${summary}
-${report}`.split('\n');
-    const omitted = `
+    const groups = disableBranch ? [] : tableGroups({ result, baseUrl, commentReportDiff, diffSizes });
+    // comment body size limitation is 64KiB: drop whole items, collapsed ones
+    // first and the smallest diffs before the larger, never the footer.
+    const omittedNote = (count: number) =>
+      count === 0
+        ? ''
+        : `
 
-⚠️ report is omitted because comment body size limitation exceeded. Please check report in artifact.`;
-    if (new Blob([lines.join('\n') + footer]).size <= 60 * 1024) return lines.join('\n') + footer;
-    while (new Blob([lines.join('\n') + omitted + footer]).size > 60 * 1024) {
-      lines.pop();
+⚠️ ${count} more item${count === 1 ? '' : 's'} omitted: the comment hit GitHub's size limit. See the artifact for every image.`;
+    let omitted = 0;
+    const body = () => `${summary}\n${renderTable(groups, commentReportDiff)}${omittedNote(omitted)}${footer}`;
+    while (new Blob([body()]).size > 60 * 1024) {
+      const group = [...groups].reverse().find(g => g.hidden.length > 0) ?? [...groups].reverse().find(g => g.shown.length > 0);
+      if (!group) break;
+      if (group.hidden.length > 0) group.hidden.pop();
+      else group.shown.pop();
+      omitted++;
     }
-    return lines.join('\n') + omitted + footer;
+    return body();
   }
 
   const successOrFailMessage = isSuccess(result)
