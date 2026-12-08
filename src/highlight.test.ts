@@ -82,11 +82,11 @@ test('non-PNG files are left untouched', () => {
   assert.equal(readFileSync(join(dir, 'actual.jpg'), 'utf8'), 'not a png either');
 });
 
-test('diffSize counts changed pixels over both images', () => {
+test('diffSize counts changed pixels over both images, and the red boxes they make', () => {
   const dir = mkdtempSync(join(tmpdir(), 'reg-diffsize-'));
   const actual = blank(10, 12);
   paint(actual, 0, 0, 1, 1);
   writeFileSync(join(dir, 'expected.png'), PNG.sync.write(blank(10, 10)));
   writeFileSync(join(dir, 'actual.png'), PNG.sync.write(actual));
-  assert.deepEqual(diffSize(join(dir, 'expected.png'), join(dir, 'actual.png')), { pixels: 4 + 20, total: 120 });
+  assert.deepEqual(diffSize(join(dir, 'expected.png'), join(dir, 'actual.png')), { pixels: 4 + 20, total: 120, regions: 1 });
 });
