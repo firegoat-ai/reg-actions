@@ -17,7 +17,8 @@ export type CreateCommentWithTargetInput = {
   disableBranch: boolean;
   commentReportFormat: 'raw' | 'summarized' | 'table';
   commentReportDiff: boolean;
-  // Changed pixels per failed item (null: not a PNG); orders the table format.
+  // Changed pixels and red-box count per failed item (null: not a PNG); orders
+  // the table format.
   diffSizes: Record<string, DiffSize | null>;
   artifactId?: number;
 };
@@ -57,14 +58,16 @@ const itemLabel = (item: string) => {
   return dir ? `${dir} · ${name}` : name;
 };
 
-export type DiffSize = { pixels: number; total: number };
+export type DiffSize = { pixels: number; total: number; regions: number };
 
 type TableItem = { label: string; before: string; after: string; diff: string };
 type TableGroup = { shown: TableItem[]; hidden: TableItem[]; more: string };
 
-// The changed items, largest diff first: only the largest is open, the rest sit
-// in one collapsed block. New and deleted items keep their own sections, the
-// first open and any others collapsed the same way.
+// The changed items, grouped by story so a story's viewports sit together (a
+// few small edits on desktop next to the same story's large reflow on a phone),
+// stories largest diff first. Only the largest story is open, the rest sit in
+// one collapsed block. New and deleted items keep their own sections, the first
+// open and any others collapsed the same way.
 const tableGroups = ({
   result,
   baseUrl,
@@ -82,20 +85,33 @@ const tableGroups = ({
   const image = (alt: string, dir: string, filename: string) =>
     `<img alt="${alt}" src="${baseUrl}${dir}/${filename}?raw=true" width="${width}">`;
   const pixels = (item: string) => diffSizes[item]?.pixels ?? -1;
+  // storycap names a capture <story>_<width>x<height>.png
+  const story = (item: string) => item.replace(/_\d+x\d+\.png$/, '');
+  const storyPixels = new Map<string, number>();
+  for (const item of result.failedItems) {
+    storyPixels.set(story(item), Math.max(storyPixels.get(story(item)) ?? -1, pixels(item)));
+  }
+  // The count of changed areas, not a share of the page: five small edits are
+  // five changes however little of the screenshot they cover.
   const sizeLabel = (item: string) => {
     const size = diffSizes[item];
     if (!size) return ' · diff size not measured';
-    const share = (size.pixels / size.total) * 100;
-    return ` · ${share < 0.1 ? '<0.1' : share.toFixed(1)}% of pixels (${size.pixels.toLocaleString('en-US')} px)`;
+    return ` · ${size.regions} changed ${size.regions === 1 ? 'area' : 'areas'} (${size.pixels.toLocaleString('en-US')} px)`;
   };
-  const changed = [...result.failedItems]
-    .sort((a, b) => pixels(b) - pixels(a) || a.localeCompare(b))
-    .map(item => ({
-      label: itemLabel(item) + sizeLabel(item),
-      before: image('Expected', 'expected', urlPath(item)),
-      after: image('Actual', 'actual', urlPath(item)),
-      diff: image('Difference', 'diff', diffPath(item)),
-    }));
+  const sorted = [...result.failedItems].sort(
+    (a, b) =>
+      storyPixels.get(story(b))! - storyPixels.get(story(a))! ||
+      story(a).localeCompare(story(b)) ||
+      pixels(b) - pixels(a) ||
+      a.localeCompare(b),
+  );
+  const changed = sorted.map(item => ({
+    label: itemLabel(item) + sizeLabel(item),
+    before: image('Expected', 'expected', urlPath(item)),
+    after: image('Actual', 'actual', urlPath(item)),
+    diff: image('Difference', 'diff', diffPath(item)),
+  }));
+  const open = sorted.length === 0 ? 0 : sorted.filter(item => story(item) === story(sorted[0])).length;
   const added = [...result.newItems]
     .sort()
     .map(item => ({ label: `${itemLabel(item)} · new`, before: '', after: image('NewItem', 'actual', urlPath(item)), diff: '' }));
@@ -106,7 +122,7 @@ const tableGroups = ({
     diff: '',
   }));
   return [
-    { shown: changed.slice(0, 1), hidden: changed.slice(1), more: 'more changed (largest first)' },
+    { shown: changed.slice(0, open), hidden: changed.slice(open), more: 'more changed (largest story first)' },
     { shown: added.slice(0, 1), hidden: added.slice(1), more: 'more new' },
     { shown: deleted.slice(0, 1), hidden: deleted.slice(1), more: 'more deleted' },
   ];

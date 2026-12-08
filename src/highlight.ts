@@ -121,8 +121,12 @@ export const drawBoxes = (image: PNG, boxes: Box[]): void => {
   }
 };
 
-// Changed pixels over both images' extent, the same comparison the red boxes use.
-export const diffSize = (expectedPath: string, actualPath: string): { pixels: number; total: number } | null => {
+// Changed pixels over both images' extent, the same comparison the red boxes use,
+// and how many red boxes that makes.
+export const diffSize = (
+  expectedPath: string,
+  actualPath: string,
+): { pixels: number; total: number; regions: number } | null => {
   const expectedBuffer = readFileSync(expectedPath);
   const actualBuffer = readFileSync(actualPath);
   if (!isPng(expectedBuffer) || !isPng(actualBuffer)) return null;
@@ -136,7 +140,7 @@ export const diffSize = (expectedPath: string, actualPath: string): { pixels: nu
       if (pixelDiffers(expected, actual, x, y)) pixels++;
     }
   }
-  return { pixels, total: width * height };
+  return { pixels, total: width * height, regions: changedRegions(expected, actual).length };
 };
 
 export const isPng = (buffer: Buffer): boolean => buffer.subarray(0, 8).equals(PNG_SIGNATURE);

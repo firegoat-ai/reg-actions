@@ -27,7 +27,7 @@ const input = (
     disableBranch: false,
     commentReportFormat,
     commentReportDiff,
-    diffSizes: { 'images/changed.png': { pixels: 40, total: 1000 } },
+    diffSizes: { 'images/changed.png': { pixels: 40, total: 1000, regions: 2 } },
     artifactId: 2,
   }) as CreateCommentWithTargetInput;
 
@@ -37,7 +37,7 @@ test('table format renders a heading and a before | after table per changed, new
   assert.ok(
     body.startsWith(`**Visual diff:** 1 changed · 1 new · 1 deleted · 1 unchanged
 
-#### images · changed · 4.0% of pixels (40 px)
+#### images · changed · 2 changed areas (40 px)
 
 | before | after |
 |--|--|
@@ -66,7 +66,7 @@ test('table format with comment-report-diff adds a diff column', () => {
   const body = createCommentWithTarget(input('table', true));
 
   assert.ok(
-    body.includes(`#### images · changed · 4.0% of pixels (40 px)
+    body.includes(`#### images · changed · 2 changed areas (40 px)
 
 | before | after | diff |
 |--|--|--|
@@ -156,25 +156,71 @@ test('stories sharing a file name keep their own path, URL and heading', () => {
   assert.ok(body.includes(`src="${baseUrl}actual/Pages/Insights/List.png?raw=true"`), body);
 });
 
-test('table format opens the largest diff and collapses the rest, largest first', () => {
+test('table format opens the largest story and collapses the rest, largest story first', () => {
   const body = createCommentWithTarget({
     ...input('table'),
     result: {
       passedItems: [],
-      failedItems: ['A/small.png', 'A/big.png', 'A/mid.png'],
+      failedItems: ['A/small_1280x800.png', 'A/big_1280x800.png', 'A/mid_1280x800.png', 'A/n0_390x844.png'],
       newItems: ['A/n1.png', 'A/n2.png'],
       deletedItems: ['A/d1.png'],
     },
     diffSizes: {
-      'A/small.png': { pixels: 10, total: 100000 },
-      'A/big.png': { pixels: 3200, total: 100000 },
-      'A/mid.png': { pixels: 1240, total: 100000 },
+      'A/small_1280x800.png': { pixels: 10, total: 100000, regions: 1 },
+      'A/big_1280x800.png': { pixels: 3200, total: 100000, regions: 1 },
+      'A/mid_1280x800.png': { pixels: 1240, total: 100000, regions: 3 },
+      'A/n0_390x844.png': { pixels: 5, total: 100000, regions: 1 },
     },
   } as CreateCommentWithTargetInput);
 
-  const order = ['#### A · big · 3.2% of pixels (3,200 px)', '<details><summary>2 more changed (largest first)</summary>', '#### A · mid · 1.2% of pixels (1,240 px)', '#### A · small · <0.1% of pixels (10 px)', '#### A · n1 · new', '<details><summary>1 more new</summary>', '#### A · n2 · new', '#### A · d1 · deleted'];
+  const order = [
+    '#### A · big_1280x800 · 1 changed area (3,200 px)',
+    '<details><summary>3 more changed (largest story first)</summary>',
+    '#### A · mid_1280x800 · 3 changed areas (1,240 px)',
+    '#### A · small_1280x800 · 1 changed area (10 px)',
+    '#### A · n0_390x844 · 1 changed area (5 px)',
+    '#### A · n1 · new',
+    '<details><summary>1 more new</summary>',
+    '#### A · n2 · new',
+    '#### A · d1 · deleted',
+  ];
   const positions = order.map(text => body.indexOf(text));
   assert.ok(positions.every(p => p >= 0), body);
   assert.deepEqual([...positions].sort((a, b) => a - b), positions, body);
   assert.ok(!body.includes('more deleted'), body);
+  assert.ok(!body.includes('% of pixels'), body);
+});
+
+test("a story's viewports sit together and open together: a few small desktop edits beside the phone's reflow", () => {
+  const body = createCommentWithTarget({
+    ...input('table'),
+    result: {
+      passedItems: [],
+      failedItems: [
+        'Components/PromptScenarios/Saved_1280x800.png',
+        'Components/PromptDetail/Overview_1280x800.png',
+        'Components/PromptScenarios/Saved_390x844.png',
+        'Components/PromptDetail/Overview_390x844.png',
+      ],
+      newItems: [],
+      deletedItems: [],
+    },
+    diffSizes: {
+      'Components/PromptScenarios/Saved_1280x800.png': { pixels: 670, total: 1024000, regions: 5 },
+      'Components/PromptDetail/Overview_1280x800.png': { pixels: 1001, total: 1024000, regions: 2 },
+      'Components/PromptScenarios/Saved_390x844.png': { pixels: 13267, total: 329160, regions: 4 },
+      'Components/PromptDetail/Overview_390x844.png': { pixels: 1001, total: 329160, regions: 2 },
+    },
+  } as CreateCommentWithTargetInput);
+
+  const order = [
+    '#### Components/PromptScenarios · Saved_390x844 · 4 changed areas (13,267 px)',
+    '#### Components/PromptScenarios · Saved_1280x800 · 5 changed areas (670 px)',
+    '<details><summary>2 more changed (largest story first)</summary>',
+    '#### Components/PromptDetail · Overview_1280x800',
+    '#### Components/PromptDetail · Overview_390x844',
+  ];
+  const positions = order.map(text => body.indexOf(text));
+  assert.ok(positions.every(p => p >= 0), body);
+  assert.deepEqual([...positions].sort((a, b) => a - b), positions, body);
 });

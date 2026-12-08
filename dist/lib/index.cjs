@@ -130886,18 +130886,26 @@ var tableGroups = ({
   const width = commentReportDiff ? 260 : 400;
   const image = (alt, dir2, filename) => `<img alt="${alt}" src="${baseUrl}${dir2}/${filename}?raw=true" width="${width}">`;
   const pixels = (item) => diffSizes[item]?.pixels ?? -1;
+  const story = (item) => item.replace(/_\d+x\d+\.png$/, "");
+  const storyPixels = /* @__PURE__ */ new Map();
+  for (const item of result.failedItems) {
+    storyPixels.set(story(item), Math.max(storyPixels.get(story(item)) ?? -1, pixels(item)));
+  }
   const sizeLabel = (item) => {
     const size = diffSizes[item];
     if (!size) return " \xB7 diff size not measured";
-    const share = size.pixels / size.total * 100;
-    return ` \xB7 ${share < 0.1 ? "<0.1" : share.toFixed(1)}% of pixels (${size.pixels.toLocaleString("en-US")} px)`;
+    return ` \xB7 ${size.regions} changed ${size.regions === 1 ? "area" : "areas"} (${size.pixels.toLocaleString("en-US")} px)`;
   };
-  const changed = [...result.failedItems].sort((a, b) => pixels(b) - pixels(a) || a.localeCompare(b)).map((item) => ({
+  const sorted = [...result.failedItems].sort(
+    (a, b) => storyPixels.get(story(b)) - storyPixels.get(story(a)) || story(a).localeCompare(story(b)) || pixels(b) - pixels(a) || a.localeCompare(b)
+  );
+  const changed = sorted.map((item) => ({
     label: itemLabel(item) + sizeLabel(item),
     before: image("Expected", "expected", urlPath(item)),
     after: image("Actual", "actual", urlPath(item)),
     diff: image("Difference", "diff", diffPath(item))
   }));
+  const open = sorted.length === 0 ? 0 : sorted.filter((item) => story(item) === story(sorted[0])).length;
   const added = [...result.newItems].sort().map((item) => ({ label: `${itemLabel(item)} \xB7 new`, before: "", after: image("NewItem", "actual", urlPath(item)), diff: "" }));
   const deleted = [...result.deletedItems].sort().map((item) => ({
     label: `${itemLabel(item)} \xB7 deleted`,
@@ -130906,7 +130914,7 @@ var tableGroups = ({
     diff: ""
   }));
   return [
-    { shown: changed.slice(0, 1), hidden: changed.slice(1), more: "more changed (largest first)" },
+    { shown: changed.slice(0, open), hidden: changed.slice(open), more: "more changed (largest story first)" },
     { shown: added.slice(0, 1), hidden: added.slice(1), more: "more new" },
     { shown: deleted.slice(0, 1), hidden: deleted.slice(1), more: "more deleted" }
   ];
@@ -131290,7 +131298,7 @@ var diffSize = (expectedPath, actualPath) => {
       if (pixelDiffers(expected, actual, x, y)) pixels++;
     }
   }
-  return { pixels, total: width * height };
+  return { pixels, total: width * height, regions: changedRegions(expected, actual).length };
 };
 var isPng = (buffer) => buffer.subarray(0, 8).equals(PNG_SIGNATURE);
 var highlightChanges = (expectedPath, actualPath) => {
